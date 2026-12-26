@@ -10,8 +10,10 @@ jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout Phase 1 branch
         uses: actions/checkout@v4
+        with:
+          ref: phase-1-foundation
 
       - name: Extract project ZIP
         run: |
@@ -31,5 +33,5 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "Add Phase 1 Android project files"
-            git push
+            git push origin HEAD:phase-1-foundation
           fi
