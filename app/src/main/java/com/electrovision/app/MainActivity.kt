@@ -81,7 +81,7 @@ private fun ElectroVisionApp(context: Context) {
         ) { padding ->
             AnimatedContent(targetState=selectedTab, label="screen-transition") { tab ->
                 when(tab) {
-                    "Home" -> HomeScreen(padding, accent, surface, foreground, muted) { selectedTab=it }
+                    "Home" -> HomeScreen(padding, accent, surface, foreground, muted, darkMode, accentIndex, { value -> darkMode=value; prefs.edit().putBoolean("dark_mode", value).apply() }, { value -> accentIndex=value; prefs.edit().putInt("accent", value).apply() }) { selectedTab=it }
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
                     "PCB" -> PcbScreen(padding, accent, surface, foreground, muted)
                     "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
@@ -107,7 +107,7 @@ private fun PageHeader(title: String, subtitle: String, accent: Color, foregroun
 }
 
 @Composable
-private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, foreground: Color, muted: Color, onNavigate: (String)->Unit) {
+private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, foreground: Color, muted: Color, darkMode:Boolean, accentIndex:Int, onDarkChange:(Boolean)->Unit, onAccentChange:(Int)->Unit, onNavigate: (String)->Unit) {
     var showSettings by remember { mutableStateOf(false) }
     var dark by remember { mutableStateOf(false) }
     var chosen by remember { mutableIntStateOf(0) }
