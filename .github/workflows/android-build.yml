@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-1-foundation
+      - phase-2-projects
   workflow_dispatch:
 
 permissions:
