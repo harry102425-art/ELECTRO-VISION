@@ -1,0 +1,35 @@
+name: Extract Phase 1 ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p /tmp/electrovision
+          unzip -o ELECTRO-VISION-Phase-1-Source.zip -d /tmp/electrovision
+          PROJECT_DIR="$(dirname "$(find /tmp/electrovision -name settings.gradle.kts -print -quit)")"
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "Could not find settings.gradle.kts in the ZIP archive."
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR"/. .
+
+      - name: Commit project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Phase 1 Android project files"
+            git push
+          fi
