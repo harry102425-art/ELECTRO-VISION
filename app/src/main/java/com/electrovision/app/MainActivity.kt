@@ -45,7 +45,7 @@ private fun ElectroVisionApp() {
         }) { padding ->
             when(selected) {
                 "Home" -> HomeScreen(Modifier.padding(padding))
-                "Projects" -> SimpleScreen("My Projects","Your electronics projects will appear here.",Icons.Default.Memory,Modifier.padding(padding))
+                "Projects" -> ProjectsScreen(Modifier.padding(padding))
                 "Components" -> SimpleScreen("Component Library","Explore boards, sensors, wires and modules.",Icons.Default.DeveloperBoard,Modifier.padding(padding))
                 else -> SimpleScreen("AI Lab","Your electronics AI assistant workspace is coming in a future phase.",Icons.Default.AutoAwesome,Modifier.padding(padding))
             }
@@ -89,6 +89,75 @@ private fun FeatureCard(icon: ImageVector,title:String,subtitle:String) {
         Surface(color=Color(0xFF1B3B50),shape=RoundedCornerShape(13.dp)) { Icon(icon,null,tint=Cyan,modifier=Modifier.padding(12.dp).size(23.dp)) }
         Column(Modifier.weight(1f).padding(start=14.dp)) { Text(title,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=15.sp); Text(subtitle,color=Muted,fontSize=12.sp) }
         Icon(Icons.Default.ChevronRight,null,tint=Muted)
+    }
+}
+
+
+@Composable
+private fun ProjectsScreen(modifier: Modifier = Modifier) {
+    val projects = remember { mutableStateListOf<String>() }
+    var showDialog by remember { mutableStateOf(false) }
+    var projectName by remember { mutableStateOf("") }
+
+    Column(modifier.fillMaxSize().padding(20.dp)) {
+        Text("MY PROJECTS", color=Cyan, fontSize=12.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+        Text("Your workshop starts here.", color=Color.White, fontSize=25.sp, fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text("Create a project to organise its code, components and circuit plan.", color=Muted, fontSize=14.sp)
+        Spacer(Modifier.height(20.dp))
+        Button(onClick={ projectName = ""; showDialog = true }, colors=ButtonDefaults.buttonColors(containerColor=Cyan, contentColor=Navy), modifier=Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Add, contentDescription=null)
+            Spacer(Modifier.width(8.dp))
+            Text("CREATE NEW PROJECT", fontWeight=FontWeight.Bold)
+        }
+        Spacer(Modifier.height(20.dp))
+        if (projects.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment=Alignment.Center) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.FolderOpen, contentDescription=null, tint=Cyan, modifier=Modifier.size(54.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("No projects yet", color=Color.White, fontSize=18.sp, fontWeight=FontWeight.SemiBold)
+                    Text("Tap Create New Project to begin.", color=Muted, fontSize=13.sp)
+                }
+            }
+        } else {
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                items(projects.size) { index ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(16.dp), verticalAlignment=Alignment.CenterVertically) {
+                        Icon(Icons.Default.Memory, contentDescription=null, tint=Cyan, modifier=Modifier.size(28.dp))
+                        Column(Modifier.weight(1f).padding(start=14.dp)) {
+                            Text(projects[index], color=Color.White, fontWeight=FontWeight.SemiBold, fontSize=15.sp)
+                            Text("New electronics project", color=Muted, fontSize=12.sp)
+                        }
+                        IconButton(onClick={ projects.removeAt(index) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription="Delete project", tint=Muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest={ showDialog = false },
+            title={ Text("Create project") },
+            text={
+                OutlinedTextField(
+                    value=projectName,
+                    onValueChange={ projectName = it },
+                    label={ Text("Project name") },
+                    singleLine=true
+                )
+            },
+            confirmButton={
+                TextButton(onClick={
+                    val cleanName = projectName.trim()
+                    if (cleanName.isNotEmpty()) projects.add(cleanName)
+                    showDialog = false
+                }) { Text("CREATE") }
+            },
+            dismissButton={ TextButton(onClick={ showDialog = false }) { Text("CANCEL") } }
+        )
     }
 }
 
