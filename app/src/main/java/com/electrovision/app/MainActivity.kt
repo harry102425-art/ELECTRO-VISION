@@ -85,7 +85,7 @@ private fun ElectroVisionApp(context: Context) {
                 when(tab) {
                     "Home" -> HomeScreen(padding, accent, surface, foreground, muted, darkMode, accentIndex, { value -> darkMode=value; prefs.edit().putBoolean("dark_mode", value).apply() }, { value -> accentIndex=value; prefs.edit().putInt("accent", value).apply() }) { selectedTab=it }
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
-                    "PCB" -> PcbScreen(padding, accent, surface, foreground, muted)
+                    "PCB" -> PcbEditorScreen(padding, accent, surface, foreground, muted)
                     "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
                     else -> OfflineAssistantScreen(padding, accent, surface, foreground, muted)
                 }
