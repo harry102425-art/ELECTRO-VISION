@@ -1,0 +1,65 @@
+name: ELECTRO VISION Phase 2 Android Build
+
+on:
+  push:
+    branches:
+      - phase-2-premium-ui
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Phase 2 branch
+        uses: actions/checkout@v4
+        with:
+          ref: phase-2-premium-ui
+          fetch-depth: 0
+
+      - name: Get source ZIP from main
+        run: |
+          git fetch origin main --depth=1
+          git show origin/main:ELECTRO-VISION-Phase-1-Source.zip > /tmp/electro-vision-source.zip
+          test -s /tmp/electro-vision-source.zip
+
+      - name: Extract Android project
+        run: |
+          mkdir -p /tmp/electro-vision-source
+          unzip -o /tmp/electro-vision-source.zip -d /tmp/electro-vision-source
+          PROJECT_DIR="$(dirname "$(find /tmp/electro-vision-source -name settings.gradle.kts -print -quit)")"
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "Android project root not found in source ZIP"
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR"/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import Phase 1 Android source into Phase 2"
+            git push origin phase-2-premium-ui
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: electro-vision-phase-2-debug-apk
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
