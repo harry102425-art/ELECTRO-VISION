@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,7 +120,12 @@ private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, fo
 
     LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=20.dp), contentPadding=PaddingValues(top=24.dp,bottom=24.dp), verticalArrangement=Arrangement.spacedBy(18.dp)) {
         item {
-            PageHeader("ELECTRO VISION", "Your engineering studio", accent, foreground) {
+            Row(verticalAlignment=Alignment.CenterVertically, modifier=Modifier.fillMaxWidth()) {
+                Image(painter=painterResource(id=R.drawable.ic_electro_vision), contentDescription="ELECTRO VISION logo", modifier=Modifier.size(52.dp))
+                Column(Modifier.weight(1f).padding(start=10.dp)) {
+                    Text("ELECTRO VISION", color=foreground, fontSize=17.sp, fontWeight=FontWeight.ExtraBold, letterSpacing=1.1.sp)
+                    Text("ENGINEERING STUDIO", color=muted, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+                }
                 IconButton(onClick={showSettings=true}) { Icon(Icons.Default.Palette, "Appearance", tint=accent) }
             }
         }
