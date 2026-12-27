@@ -118,10 +118,6 @@ internal fun PcbEditorScreen(
                         drawRoundRect(copper, topLeft = Offset(center.x - width / 2, center.y - height / 2), size = Size(width, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f), style = Stroke(width = 2f))
                         drawCircle(Color(0xFFB9C7C6), radius = 3.5f, center = Offset(center.x - width / 2 + 6f, center.y))
                         drawCircle(Color(0xFFB9C7C6), radius = 3.5f, center = Offset(center.x + width / 2 - 6f, center.y))
-                        drawContext.canvas.nativeCanvas.drawText(
-                            placed.label.take(7), center.x - width / 2 + 9f, center.y + 4f,
-                            android.graphics.Paint().apply { color = android.graphics.Color.WHITE; textSize = 9f; isFakeBoldText = true }
-                        )
                     }
                     if (tool == "Track" && lastTracePoint != null) {
                         val point = lastTracePoint!!
