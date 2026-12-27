@@ -85,7 +85,7 @@ private fun ElectroVisionApp(context: Context) {
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
                     "PCB" -> PcbScreen(padding, accent, surface, foreground, muted)
                     "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
-                    else -> InfoScreen(padding, "Electronics AI Lab", "The offline AI engine is planned as a local, optimized model with an electronics knowledge base. It is not active in this build yet.", Icons.Default.AutoAwesome, accent, surface, foreground, muted)
+                    else -> OfflineAssistantScreen(padding, accent, surface, foreground, muted)
                 }
             }
         }
@@ -152,8 +152,8 @@ private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, fo
         AppearanceDialog(
             darkMode=dark,
             selectedAccent=chosen,
-            onDarkChange={ value -> prefs.edit().putBoolean("dark_mode", value).apply() },
-            onAccentChange={ value -> prefs.edit().putInt("accent", value).apply() },
+            onDarkChange={ value -> onDarkChange(value); prefs.edit().putBoolean("dark_mode", value).apply() },
+            onAccentChange={ value -> onAccentChange(value); prefs.edit().putInt("accent", value).apply() },
             onDismiss={showSettings=false},
             accent=accent,
             foreground=foreground,
