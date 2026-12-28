@@ -116,7 +116,16 @@ internal fun PcbEditorScreen(
                                 val p = Offset((tap.x / size.width).coerceIn(.04f, .96f), (tap.y / size.height).coerceIn(.04f, .96f))
                                 when (activeTool) {
                                     "Place" -> {
-                                        val ref = refs.getOrNull(parts.size.coerceAtMost(refs.lastIndex)) ?: "U${parts.size + 1}"
+                                        val prefix = when {
+                                            selectedPart.contains("ESP32") || selectedPart.contains("Arduino") -> "U"
+                                            selectedPart == "Resistor" -> "R"
+                                            selectedPart == "LED" -> "D"
+                                            selectedPart == "Capacitor" -> "C"
+                                            selectedPart == "USB-C" || selectedPart == "Header" -> "J"
+                                            else -> "Q"
+                                        }
+                                        val nextNumber = (parts.mapNotNull { it.ref.removePrefix(prefix).toIntOrNull() }.maxOrNull() ?: 0) + 1
+                                        val ref = prefix + nextNumber
                                         parts.add(BoardPart(selectedPart, p.x, p.y, ref))
                                         selectedRef = ref
                                     }
@@ -184,7 +193,20 @@ internal fun PcbEditorScreen(
                         }
                     }
                 }
-                Text(selectedRef?.let { "Selected: $it  •  Tap a component on the board to inspect" } ?: "Select a footprint to view its reference and properties.", color=Color(0xFF7B8797), fontSize=9.sp)
+                val inspected = parts.firstOrNull { it.ref == selectedRef }
+                if (inspected != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${inspected.ref}  •  ${inspected.name}", color=Color(0xFF26364B), fontSize=11.sp, fontWeight=FontWeight.Bold)
+                            Text("Board position: X ${(inspected.x * 50f).formatBoard()} mm  Y ${(inspected.y * 50f).formatBoard()} mm", color=Color(0xFF7B8797), fontSize=9.sp)
+                        }
+                        IconButton(onClick={ parts.removeAll { it.ref == selectedRef }; selectedRef=null }, modifier=Modifier.size(32.dp)) {
+                            Icon(Icons.Default.DeleteOutline, "Delete selected footprint", tint=Color(0xFFB84C4C))
+                        }
+                    }
+                } else {
+                    Text("No footprint selected. Tap a placed component to inspect or delete it.", color=Color(0xFF7B8797), fontSize=9.sp)
+                }
             }
         }
         Text("DESIGN PREVIEW  •  Electrical netlist, DRC and Gerber fabrication export are not implemented yet.", color=Color(0xFF8792A2), fontSize=8.sp)
@@ -215,3 +237,6 @@ internal fun PcbEditorScreen(
         }, confirmButton={TextButton(onClick={showParts=false}){Text("Close")}})
     }
 }
+
+
+private fun Float.formatBoard(): String = String.format(java.util.Locale.US, "%.2f", this)
