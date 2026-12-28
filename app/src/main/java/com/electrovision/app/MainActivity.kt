@@ -3,6 +3,7 @@ package com.electrovision.app
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -52,6 +53,7 @@ private fun ElectroVisionApp(context: Context) {
     var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
     var accentIndex by remember { mutableIntStateOf(prefs.getInt("accent", 0).coerceIn(0, AccentOptions.lastIndex)) }
     val accent = AccentOptions[accentIndex]
+    BackHandler(enabled = selectedTab == "PCB") { selectedTab = "Home" }
     val bg = if (darkMode) Color(0xFF101827) else CanvasBg
     val surface = if (darkMode) Color(0xFF1B293B) else Color.White
     val foreground = if (darkMode) Color(0xFFF5F7FB) else Ink
@@ -87,7 +89,7 @@ private fun ElectroVisionApp(context: Context) {
                 when(tab) {
                     "Home" -> HomeScreen(padding, accent, surface, foreground, muted, darkMode, accentIndex, { value -> darkMode=value; prefs.edit().putBoolean("dark_mode", value).apply() }, { value -> accentIndex=value; prefs.edit().putInt("accent", value).apply() }) { selectedTab=it }
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
-                    "PCB" -> PcbEditorScreen(PaddingValues(0.dp), accent, surface, foreground, muted)
+                    "PCB" -> PcbEditorScreen(PaddingValues(0.dp), accent, surface, foreground, muted) { selectedTab = "Home" }
                     "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
                     else -> OfflineAssistantScreen(padding, accent, surface, foreground, muted)
                 }
