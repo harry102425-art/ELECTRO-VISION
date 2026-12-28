@@ -61,22 +61,24 @@ private fun ElectroVisionApp(context: Context) {
         Scaffold(
             containerColor = bg,
             bottomBar = {
-                NavigationBar(containerColor=surface, tonalElevation=8.dp) {
-                    val tabs = listOf(
-                        Triple("Home", Icons.Default.Home, "Home"),
-                        Triple("Projects", Icons.Default.Folder, "Projects"),
-                        Triple("PCB", Icons.Default.DeveloperBoard, "PCB"),
-                        Triple("Parts", Icons.Default.Memory, "Parts"),
-                        Triple("AI Lab", Icons.Default.AutoAwesome, "AI Lab")
-                    )
-                    tabs.forEach { (name, icon, label) ->
-                        NavigationBarItem(
-                            selected=selectedTab==name,
-                            onClick={selectedTab=name},
-                            icon={ Icon(icon, contentDescription=label) },
-                            label={ Text(label, fontSize=10.sp) },
-                            colors=NavigationBarItemDefaults.colors(selectedIconColor=accent, selectedTextColor=accent, indicatorColor=accent.copy(alpha=.13f), unselectedIconColor=muted, unselectedTextColor=muted)
+                if (selectedTab != "PCB") {
+                    NavigationBar(containerColor=surface, tonalElevation=8.dp) {
+                        val tabs = listOf(
+                            Triple("Home", Icons.Default.Home, "Home"),
+                            Triple("Projects", Icons.Default.Folder, "Projects"),
+                            Triple("PCB", Icons.Default.DeveloperBoard, "PCB"),
+                            Triple("Parts", Icons.Default.Memory, "Parts"),
+                            Triple("AI Lab", Icons.Default.AutoAwesome, "AI Lab")
                         )
+                        tabs.forEach { (name, icon, label) ->
+                            NavigationBarItem(
+                                selected=selectedTab==name,
+                                onClick={selectedTab=name},
+                                icon={ Icon(icon, contentDescription=label) },
+                                label={ Text(label, fontSize=10.sp) },
+                                colors=NavigationBarItemDefaults.colors(selectedIconColor=accent, selectedTextColor=accent, indicatorColor=accent.copy(alpha=.13f), unselectedIconColor=muted, unselectedTextColor=muted)
+                            )
+                        }
                     }
                 }
             }
@@ -85,7 +87,7 @@ private fun ElectroVisionApp(context: Context) {
                 when(tab) {
                     "Home" -> HomeScreen(padding, accent, surface, foreground, muted, darkMode, accentIndex, { value -> darkMode=value; prefs.edit().putBoolean("dark_mode", value).apply() }, { value -> accentIndex=value; prefs.edit().putInt("accent", value).apply() }) { selectedTab=it }
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
-                    "PCB" -> PcbEditorScreen(padding, accent, surface, foreground, muted)
+                    "PCB" -> PcbEditorScreen(PaddingValues(0.dp), accent, surface, foreground, muted)
                     "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
                     else -> OfflineAssistantScreen(padding, accent, surface, foreground, muted)
                 }
