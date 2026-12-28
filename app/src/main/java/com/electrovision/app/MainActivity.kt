@@ -78,7 +78,8 @@ private fun ElectroVisionApp() {
                         Triple("Home", Icons.Default.Home, "Home"),
                         Triple("Projects", Icons.Default.Memory, "Projects"),
                         Triple("Components", Icons.Default.DeveloperBoard, "Parts"),
-                        Triple("AI Lab", Icons.Default.AutoAwesome, "AI Lab")
+                        Triple("AI Lab", Icons.Default.AutoAwesome, "AI Lab"),
+                        Triple("PCB Studio", Icons.Default.DeveloperBoard, "PCB")
                     )
                     tabs.forEach { (label, icon, short) ->
                         NavigationBarItem(
@@ -111,7 +112,8 @@ private fun ElectroVisionApp() {
                     "Home" -> HomeScreen()
                     "Projects" -> SimpleScreen("My Projects", "Your electronics projects will appear here.", Icons.Default.Memory)
                     "Components" -> SimpleScreen("Component Library", "Explore boards, sensors, wires and modules.", Icons.Default.DeveloperBoard)
-                    else -> SimpleScreen("AI Lab", "Your electronics AI assistant workspace is coming in a future phase.", Icons.Default.AutoAwesome)
+                    "AI Lab" -> SimpleScreen("AI Lab", "Your electronics AI assistant workspace is coming in a future phase.", Icons.Default.AutoAwesome)
+                    "PCB Studio" -> PcbStudioScreen(onBack = { selected = "Home" })
                 }
             }
         }
