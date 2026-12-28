@@ -52,7 +52,7 @@ internal fun PcbEditorScreen(
     val parts = remember { mutableStateListOf<BoardPart>() }
     val tracks = remember { mutableStateListOf<BoardTrack>() }
     val tools = listOf("Select", "Place", "Track", "Via", "Zone")
-    val library = listOf("ESP32 DevKit", "Arduino Nano", "Resistor", "LED", "Capacitor", "Header", "USB-C")
+    val library = listOf("ESP32 DevKit", "Arduino Nano", "Resistor", "Capacitor", "LED", "Diode", "NPN Transistor", "MOSFET", "Op-Amp", "8-pin IC", "Header", "USB-C", "Push Button", "Battery", "GND", "VCC")
     val refs = listOf("U1", "R1", "D1", "C1", "J1", "J2", "Q1")
 
     Column(
@@ -119,9 +119,13 @@ internal fun PcbEditorScreen(
                                         val prefix = when {
                                             selectedPart.contains("ESP32") || selectedPart.contains("Arduino") -> "U"
                                             selectedPart == "Resistor" -> "R"
-                                            selectedPart == "LED" -> "D"
+                                            selectedPart == "LED" || selectedPart == "Diode" -> "D"
                                             selectedPart == "Capacitor" -> "C"
                                             selectedPart == "USB-C" || selectedPart == "Header" -> "J"
+                                            selectedPart == "Op-Amp" || selectedPart.contains("IC") -> "U"
+                                            selectedPart == "Battery" -> "BT"
+                                            selectedPart == "Push Button" -> "SW"
+                                            selectedPart == "GND" || selectedPart == "VCC" -> "P"
                                             else -> "Q"
                                         }
                                         val nextNumber = (parts.mapNotNull { it.ref.removePrefix(prefix).toIntOrNull() }.maxOrNull() ?: 0) + 1
@@ -240,3 +244,63 @@ internal fun PcbEditorScreen(
 
 
 private fun Float.formatBoard(): String = String.format(java.util.Locale.US, "%.2f", this)
+
+
+@Composable
+private fun SymbolPreview(name: String, accent: Color) {
+    Canvas(Modifier.size(width=58.dp, height=38.dp).background(Color(0xFFF3F6FA), RoundedCornerShape(6.dp)).padding(4.dp)) {
+        val ink = accent
+        val midY = size.height / 2f
+        val left = 5f
+        val right = size.width - 5f
+        when {
+            name == "Resistor" -> {
+                drawLine(ink, Offset(left,midY), Offset(15f,midY), 2f)
+                val pts = listOf(15f,20f,25f,30f,35f,40f,45f).mapIndexed { i,x -> Offset(x, if(i%2==0) midY-7f else midY+7f) }
+                var prev = Offset(15f,midY)
+                pts.forEach { drawLine(ink,prev,it,2f); prev=it }
+                drawLine(ink,prev,Offset(right,midY),2f)
+            }
+            name == "Capacitor" -> {
+                drawLine(ink,Offset(left,midY),Offset(size.width*.43f,midY),2f)
+                drawLine(ink,Offset(size.width*.43f,5f),Offset(size.width*.43f,size.height-5f),2.5f)
+                drawLine(ink,Offset(size.width*.57f,5f),Offset(size.width*.57f,size.height-5f),2.5f)
+                drawLine(ink,Offset(size.width*.57f,midY),Offset(right,midY),2f)
+            }
+            name == "LED" || name == "Diode" -> {
+                drawLine(ink,Offset(left,midY),Offset(17f,midY),2f)
+                val path = androidx.compose.ui.graphics.Path().apply { moveTo(17f,6f); lineTo(17f,size.height-6f); lineTo(35f,midY); close() }
+                drawPath(path,ink,style=Stroke(2f))
+                drawLine(ink,Offset(37f,6f),Offset(37f,size.height-6f),2f)
+                drawLine(ink,Offset(37f,midY),Offset(right,midY),2f)
+                if(name=="LED") { drawLine(ink,Offset(27f,7f),Offset(34f,1f),1.5f); drawLine(ink,Offset(31f,9f),Offset(38f,3f),1.5f) }
+            }
+            name.contains("Transistor") || name=="MOSFET" -> {
+                drawCircle(ink,9f,Offset(size.width/2f,midY),style=Stroke(2f))
+                drawLine(ink,Offset(size.width/2f-5f,midY-7f),Offset(size.width/2f-5f,midY+7f),2f)
+                drawLine(ink,Offset(left,midY),Offset(size.width/2f-5f,midY),2f)
+                drawLine(ink,Offset(size.width/2f-5f,midY-4f),Offset(size.width/2f+8f,5f),2f)
+                drawLine(ink,Offset(size.width/2f-5f,midY+4f),Offset(size.width/2f+8f,size.height-5f),2f)
+            }
+            name=="GND" -> {
+                drawLine(ink,Offset(size.width/2f,3f),Offset(size.width/2f,17f),2f)
+                drawLine(ink,Offset(15f,17f),Offset(size.width-15f,17f),2f)
+                drawLine(ink,Offset(19f,22f),Offset(size.width-19f,22f),2f)
+                drawLine(ink,Offset(23f,27f),Offset(size.width-23f,27f),2f)
+            }
+            name=="VCC" || name=="Battery" -> {
+                drawLine(ink,Offset(size.width/2f,midY+8f),Offset(size.width/2f,4f),2f)
+                drawLine(ink,Offset(size.width/2f,4f),Offset(size.width/2f-5f,10f),2f)
+                drawLine(ink,Offset(size.width/2f,4f),Offset(size.width/2f+5f,10f),2f)
+            }
+            else -> {
+                drawRoundRect(ink,Offset(15f,5f),Size(size.width-30f,size.height-10f),androidx.compose.ui.geometry.CornerRadius(3f),style=Stroke(2f))
+                for(i in 0..2) {
+                    val y=9f+i*8f
+                    drawLine(ink,Offset(5f,y),Offset(15f,y),1.5f)
+                    drawLine(ink,Offset(size.width-15f,y),Offset(right,y),1.5f)
+                }
+            }
+        }
+    }
+}
