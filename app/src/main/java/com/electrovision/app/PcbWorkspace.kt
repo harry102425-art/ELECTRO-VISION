@@ -1,5 +1,7 @@
 package com.electrovision.app
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,8 +37,10 @@ internal fun PcbEditorScreen(
     accent: Color,
     surface: Color,
     foreground: Color,
-    muted: Color
+    muted: Color,
+    onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
     val boardBg = Color(0xFF123D35)
     val boardGrid = Color(0xFF2B6659)
     val gold = Color(0xFFE7B75B)
@@ -60,6 +64,9 @@ internal fun PcbEditorScreen(
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back to ELECTRO VISION", tint = Color(0xFF15243A))
+            }
             Column(Modifier.weight(1f)) {
                 Text("ELECTRO VISION  /  PCB", color = accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
                 Text("PCB Design Studio", color = Color(0xFF15243A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
