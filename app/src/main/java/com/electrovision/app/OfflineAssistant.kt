@@ -4,9 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,10 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private data class AssistantMessage(val fromUser: Boolean, val text: String)
+private data class AssistantReply(val text: String, val suggestions: List<String>)
 
 /**
- * First offline assistant milestone: answers common electronics questions locally.
- * This is a deterministic on-device knowledge assistant, not an embedded LLM yet.
+ * Conversational offline electronics helper. Responses are rule-based and run locally;
+ * this is not presented as a generative language model.
  */
 @Composable
 internal fun OfflineAssistantScreen(
@@ -35,55 +39,64 @@ internal fun OfflineAssistantScreen(
         mutableStateListOf(
             AssistantMessage(
                 false,
-                "Namaste! Main ELECTRO VISION ka offline electronics helper hoon. " +
-                    "LED, resistor, Ohm's law, Arduino, ESP32, capacitors aur PCB basics ke baare mein poochho. " +
-                    "Yeh version bina internet ke kaam karta hai."
+                "Namaste! 👋 Main tumhara ELECTRO VISION electronics assistant hoon. " +
+                    "Tum apna idea, circuit problem ya PCB design batao. Main step-by-step guide karunga, " +
+                    "zaroori questions poochunga aur next improvements suggest karunga.\n\n" +
+                    "Abhi main offline rule-based knowledge use karta hoon, isliye complex projects mein " +
+                    "exact board, voltage aur component details share karna."
             )
         )
     }
     var draft by remember { mutableStateOf("") }
+    var suggestions by remember {
+        mutableStateOf(listOf("LED blink circuit banao", "ESP32 project ideas", "PCB design check"))
+    }
 
     fun sendQuestion(question: String) {
         val clean = question.trim()
         if (clean.isEmpty()) return
         messages.add(AssistantMessage(true, clean))
-        messages.add(AssistantMessage(false, answerElectronicsQuestion(clean)))
+        val reply = answerElectronicsQuestion(clean)
+        messages.add(AssistantMessage(false, reply.text))
+        suggestions = reply.suggestions
         draft = ""
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 16.dp)
+        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+            Box(
+                Modifier.size(42.dp).background(accent.copy(alpha = .13f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = accent) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("ELECTRONICS AI", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Offline assistant", color = foreground, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("ELECTRO VISION AI", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                Text("Your electronics assistant", color = foreground, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Friendly guidance • Offline mode", color = muted, fontSize = 10.sp)
             }
-            Surface(color = accent.copy(alpha = .12f), shape = RoundedCornerShape(50)) {
-                Text("OFFLINE", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-            }
+            IconButton(onClick = {
+                messages.clear()
+                messages.add(AssistantMessage(false, "Chat clear ho gayi. 😊 Batao, aaj kya build karna hai?"))
+                suggestions = listOf("New project idea", "LED circuit", "PCB help")
+            }) { Icon(Icons.Default.DeleteOutline, "Clear chat", tint = muted) }
         }
-        Spacer(Modifier.height(8.dp))
-        Text("Local electronics knowledge • No internet required", color = muted, fontSize = 12.sp)
         Spacer(Modifier.height(12.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Ohm's law", "LED resistor", "Arduino").forEach { prompt ->
-                AssistChip(
-                    onClick = { sendQuestion(prompt) },
-                    label = { Text(prompt, fontSize = 10.sp) },
-                    colors = AssistChipDefaults.assistChipColors(labelColor = foreground)
-                )
+        Surface(color = accent.copy(alpha = .08f), shape = RoundedCornerShape(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Lightbulb, null, tint = accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Tip: apna goal + board model + supply voltage bataoge to suggestions zyada useful honge.", color = foreground, fontSize = 11.sp, lineHeight = 15.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            contentPadding = PaddingValues(vertical = 6.dp)
         ) {
             items(messages) { message ->
                 Row(
@@ -93,31 +106,45 @@ internal fun OfflineAssistantScreen(
                     Surface(
                         color = if (message.fromUser) accent.copy(alpha = .14f) else surface,
                         shape = RoundedCornerShape(
-                            topStart = 18.dp, topEnd = 18.dp,
-                            bottomStart = if (message.fromUser) 18.dp else 5.dp,
-                            bottomEnd = if (message.fromUser) 5.dp else 18.dp
+                            topStart = 17.dp, topEnd = 17.dp,
+                            bottomStart = if (message.fromUser) 17.dp else 5.dp,
+                            bottomEnd = if (message.fromUser) 5.dp else 17.dp
                         ),
-                        modifier = Modifier.widthIn(max = 310.dp)
+                        tonalElevation = if (message.fromUser) 0.dp else 1.dp,
+                        modifier = Modifier.widthIn(max = 320.dp)
                     ) {
                         Text(
                             message.text,
                             color = foreground,
                             fontSize = 13.sp,
                             lineHeight = 19.sp,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp)
                         )
                     }
                 }
             }
         }
 
-        Surface(color = surface, shape = RoundedCornerShape(18.dp), tonalElevation = 2.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, end = 6.dp)) {
+        Text("SUGGESTED NEXT STEPS", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(5.dp))
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(suggestions) { prompt ->
+                AssistChip(
+                    onClick = { sendQuestion(prompt) },
+                    label = { Text(prompt, fontSize = 10.sp) },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = foreground)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        Surface(color = surface, shape = RoundedCornerShape(17.dp), tonalElevation = 2.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 5.dp)) {
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Ask an electronics question…", fontSize = 12.sp) },
+                    placeholder = { Text("Mujhe apna project batao…", fontSize = 12.sp) },
                     maxLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
@@ -129,52 +156,96 @@ internal fun OfflineAssistantScreen(
                 }
             }
         }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            "Starter knowledge engine. A downloadable on-device language model is a later milestone.",
-            color = muted,
-            fontSize = 10.sp
-        )
+        Spacer(Modifier.height(4.dp))
+        Text("Offline assistant • Electrical ratings ko hardware par test karne se pehle verify karo.", color = muted, fontSize = 9.sp)
     }
 }
 
-private fun answerElectronicsQuestion(question: String): String {
+private fun answerElectronicsQuestion(question: String): AssistantReply {
     val q = question.lowercase()
     return when {
+        listOf("hello", "hi", "namaste", "hey", "kaise ho", "how are you").any { it in q } ->
+            AssistantReply(
+                "Main badhiya hoon! 😊 Tumhara electronics assistant ready hai. Aaj kis project par kaam karna hai? " +
+                    "Agar idea clear nahi hai to main beginner-friendly project suggest kar sakta hoon.",
+                listOf("Beginner project suggest karo", "ESP32 se kya bana sakta hoon?", "PCB kaise start karun?")
+            )
+        listOf("suggest", "idea", "project", "kya bana", "recommend").any { it in q } ->
+            AssistantReply(
+                "Meri suggestion: pehle ek practical project choose karte hain.\n\n" +
+                    "1. ESP32 Wi-Fi sensor monitor — temperature/humidity display.\n" +
+                    "2. Arduino automatic night lamp — LDR + LED + resistor.\n" +
+                    "3. USB 5V power monitor — voltage divider + display.\n\n" +
+                    "Mera pick: ESP32 sensor monitor, kyunki isse coding, wiring aur PCB teeno practice honge. " +
+                    "Tumhare paas kaunsa board hai?",
+                listOf("ESP32 DevKit hai", "Arduino Nano hai", "Parts list banao")
+            )
         listOf("ohm", "resistance", "resistor").any { it in q } ->
-            "Ohm's law: V = I × R. Current I = V/R aur resistance R = V/I. " +
-                "Example: 5 V supply par 1 kΩ resistor ho to current 5 mA hoga. " +
-                "Circuit ke actual voltage/current ratings verify zaroor karo."
-        listOf("led", "light emitting").any { it in q } ->
-            "LED ke saath series resistor lagao. Formula: R = (Vsupply − Vf) / I. " +
-                "Example: 5 V supply, red LED Vf ≈ 2 V, target 10 mA: R = 300 Ω; " +
-                "nearest standard value 330 Ω choose kar sakte ho. LED polarity bhi check karo."
+            AssistantReply(
+                "Bilkul, simple way mein samjho 🙂 Ohm's law: V = I × R. Current I = V/R aur resistance R = V/I. " +
+                    "Example: 5V supply aur 1kΩ resistor se ideal current 5mA hoga.\n\n" +
+                    "Suggestion: resistor choose karte waqt power rating bhi check karo. Tum kis circuit ke liye resistor calculate kar rahe ho?",
+                listOf("5V LED ke liye resistor", "12V LED ke liye resistor", "Series-parallel samjhao")
+            )
+        listOf("led", "light emitting", "blink").any { it in q } ->
+            AssistantReply(
+                "LED circuit banane ke liye series resistor use karo. Formula: R = (Vsupply − Vf) / I. " +
+                    "Example: 5V supply, red LED Vf ≈ 2V aur 10mA target par R ≈ 300Ω; 330Ω standard value ek practical starting point hai.\n\n" +
+                    "Connection: supply positive → resistor → LED anode; LED cathode → GND. " +
+                    "Meri suggestion: pehle 330Ω se test karo aur LED polarity verify karo. Supply kitne volt ki hai?",
+                listOf("Arduino LED blink code", "ESP32 LED blink code", "LED circuit diagram")
+            )
         listOf("arduino", "uno", "nano").any { it in q } ->
-            "Arduino ke liye pehle board model aur pin voltage confirm karo. LED test mein pin → " +
-                "330 Ω resistor → LED anode, LED cathode → GND connect karo. Code mein pin ko OUTPUT " +
-                "set karke HIGH/LOW toggle karo."
+            AssistantReply(
+                "Arduino project mein pehle exact board (Uno/Nano), operating voltage aur pinout confirm karte hain. " +
+                    "LED test: digital pin → 330Ω resistor → LED anode; cathode → GND. Code mein pinMode(pin, OUTPUT) aur digitalWrite() use hota hai.\n\n" +
+                    "Suggestion: external load ko GPIO se direct power mat do; zarurat par driver transistor/MOSFET use karo. Kaunsa Arduino board hai?",
+                listOf("Arduino blink code do", "Arduino Nano pinout", "Relay control circuit")
+            )
         listOf("esp32", "esp-32").any { it in q } ->
-            "ESP32 GPIO generally 3.3 V logic use karta hai; GPIO par 5 V directly mat lagao. " +
-                "Board ka exact model, power input limits aur pinout verify karo. USB se power dete waqt " +
-                "external supply ko galat tarah parallel mat jodo."
+            AssistantReply(
+                "ESP32 GPIO generally 3.3V logic use karta hai—GPIO par 5V directly mat lagana. Board ka exact variant aur pinout check karna zaroori hai.\n\n" +
+                    "Meri suggestion: pehle USB power + onboard LED test karo, phir sensors add karo. Tumhare paas ESP32 DevKit V1 hai ya koi aur model?",
+                listOf("ESP32 blink code", "ESP32 sensor project", "ESP32 PCB footprint")
+            )
         listOf("capacitor", "capacitance").any { it in q } ->
-            "Capacitor charge store karta hai. DC circuits mein polarity (electrolytic capacitor), " +
-                "voltage rating aur capacitance check karo. Power rails par decoupling ke liye IC ke " +
-                "supply pins ke paas suitable capacitor lagaya jata hai."
-        listOf("pcb", "track", "copper", "via").any { it in q } ->
-            "PCB design ke basic steps: schematic banao, footprints assign karo, board outline set karo, " +
-                "tracks route karo, ground plane add karo, phir ERC/DRC aur manufacturing files verify karo. " +
-                "Current, copper thickness, clearance aur board-house rules ke hisaab se track width choose karo."
-        listOf("transistor", "mosfet", "bjt").any { it in q } ->
-            "Transistor switching ke liye use ho sakta hai. BJT mein base resistor zaroori hota hai; " +
-                "MOSFET choose karte waqt logic-level gate specification, VDS aur current rating check karo. " +
-                "Inductive load ke liye suitable flyback protection bhi consider karo."
-        listOf("voltage", "regulator", "power supply", "power").any { it in q } ->
-            "Power supply design mein input range, output voltage/current, regulator dropout, heat dissipation " +
-                "aur polarity check karo. Linear regulator ka approximate loss P = (Vin − Vout) × I hai."
+            AssistantReply(
+                "Capacitor electrical charge store karta hai. Electrolytic capacitor polarized hota hai, isliye +/− direction aur voltage rating check karo. " +
+                    "IC ke supply pins ke paas decoupling capacitor lagana noise reduce karne mein help karta hai.\n\n" +
+                    "Suggestion: capacitor ki voltage rating circuit voltage se safely higher rakho. Kis circuit mein use kar rahe ho?",
+                listOf("100nF capacitor ka use", "Capacitor polarity", "Power supply filtering")
+            )
+        listOf("pcb", "track", "copper", "via", "board design").any { it in q } ->
+            AssistantReply(
+                "PCB banane ka recommended flow: 1) schematic aur nets define karo, 2) footprints assign karo, " +
+                    "3) board outline set karo, 4) components place karo, 5) tracks route karo, 6) ground plane add karo, " +
+                    "7) ERC/DRC run karke Gerber verify karo.\n\n" +
+                    "Meri suggestion: power tracks ko signal tracks se alag plan karo, decoupling capacitors IC ke paas rakho, " +
+                    "aur manufacturing house ki clearance/track-width rules follow karo. Tum 1-layer ya 2-layer PCB bana rahe ho?",
+                listOf("2-layer PCB tips", "Track width kaise choose karein?", "DRC kya hota hai?")
+            )
+        listOf("transistor", "mosfet", "bjt", "relay", "motor").any { it in q } ->
+            AssistantReply(
+                "Transistor/MOSFET load switching ke liye useful hai. BJT mein base resistor chahiye; MOSFET ke liye logic-level gate specification, VDS aur current rating verify karo. " +
+                    "Motor/relay jaise inductive load par suitable flyback diode consider karo.\n\n" +
+                    "Suggestion: load ka voltage aur current batao, main driver stage choose karne mein help karunga.",
+                listOf("12V motor driver", "Relay driver circuit", "MOSFET vs BJT")
+            )
+        listOf("voltage", "regulator", "power supply", "power", "battery").any { it in q } ->
+            AssistantReply(
+                "Power supply design mein input range, output voltage/current, regulator dropout, heat dissipation aur polarity check karte hain. " +
+                    "Linear regulator loss ka estimate P = (Vin − Vout) × I hai.\n\n" +
+                    "Meri suggestion: load ka maximum current pehle calculate karo. Input voltage aur required output voltage kya hai?",
+                listOf("12V to 5V supply", "Buck converter samjhao", "Battery runtime calculate karo")
+            )
+        listOf("thank", "thanks", "shukriya", "dhanyavaad").any { it in q } ->
+            AssistantReply("You're welcome! 😊 Main yahin hoon. Agla step plan karte hain—tum apne project ka naam ya problem bhej do.", listOf("New project idea", "PCB help", "Code help"))
         else ->
-            "Is topic ke liye mujhe component ya board ka exact naam, supply voltage aur aapka goal batao. " +
-                "Main is offline starter knowledge base mein abhi Ohm's law, LED/resistor, Arduino, ESP32, " +
-                "capacitor, transistor, power aur PCB basics cover karta hoon."
+            AssistantReply(
+                "Samajh gaya—main help karta hoon. 🙂 Mujhe bas 2–3 details chahiye: project ka goal kya hai, kaunsa board/component use kar rahe ho, aur supply voltage kitni hai? " +
+                    "Phir main wiring, code aur PCB ke next steps suggest karunga.\n\n" +
+                    "Abhi meri offline knowledge base electronics fundamentals par based hai; agar topic advanced hai to exact part number/model share karo.",
+                listOf("Project idea suggest karo", "Arduino help", "ESP32 help", "PCB design help")
+            )
     }
 }
