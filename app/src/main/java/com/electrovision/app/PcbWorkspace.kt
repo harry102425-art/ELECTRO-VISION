@@ -230,11 +230,21 @@ internal fun PcbEditorScreen(
     }
     if (showParts) {
         AlertDialog(onDismissRequest={showParts=false}, title={Text("Footprint library")}, text={
-            Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                library.forEach { name ->
-                    TextButton(onClick={selectedPart=name;activeTool="Place";showParts=false}, modifier=Modifier.fillMaxWidth()) {
-                        Text(name, modifier=Modifier.weight(1f))
-                        Icon(Icons.Default.Add, null)
+            Column(verticalArrangement=Arrangement.spacedBy(5.dp), modifier=Modifier.heightIn(max=460.dp)) {
+                Text("Choose a component to place. Preview shows a simplified schematic symbol; board pads are illustrative.", color=Color(0xFF778397), fontSize=10.sp)
+                androidx.compose.foundation.lazy.LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    items(library) { name ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(Color(0xFFF4F7FA), RoundedCornerShape(9.dp))
+                                .clickable { selectedPart=name; activeTool="Place"; showParts=false }
+                                .padding(horizontal=8.dp, vertical=6.dp),
+                            verticalAlignment=Alignment.CenterVertically
+                        ) {
+                            SymbolPreview(name, accent)
+                            Text(name, color=Color(0xFF26364B), fontSize=12.sp, modifier=Modifier.weight(1f).padding(start=9.dp))
+                            Icon(Icons.Default.AddCircleOutline, null, tint=accent, modifier=Modifier.size(19.dp))
+                        }
                     }
                 }
             }
