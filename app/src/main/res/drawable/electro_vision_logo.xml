@@ -1,8 +1,20 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="512dp" android:height="512dp" android:viewportWidth="512" android:viewportHeight="512">
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
     <path android:fillColor="#FFFFFF" android:pathData="M0,0h512v512h-512z"/>
-    <path android:fillColor="#5AC3F0" android:pathData="M286,103h93L180,303l-47,-47z"/>
-    <path android:fillColor="#5AC3F0" android:pathData="M285,245h94L250,374l-47,-48z"/>
-    <path android:fillColor="#29B6E8" android:pathData="M250,279l47,47 -47,47 -47,-47z"/>
-    <path android:fillColor="#0870B5" android:pathData="M297,326l82,82h-94l-35,-35z"/>
-    <path android:fillColor="#075A99" android:pathData="M297,326l-47,47 72,-22z"/>
+    <!-- Three raised blue bars forming the E -->
+    <path android:fillColor="#8AD8F5" android:pathData="M54,72 L190,72 L236,166 L100,166 Z"/>
+    <path android:fillColor="#0870B5" android:pathData="M100,166 L236,166 L248,190 L112,190 Z"/>
+    <path android:fillColor="#58C3EF" android:pathData="M96,211 L232,211 L278,305 L142,305 Z"/>
+    <path android:fillColor="#0870B5" android:pathData="M142,305 L278,305 L290,329 L154,329 Z"/>
+    <path android:fillColor="#58C3EF" android:pathData="M138,350 L274,350 L320,444 L184,444 Z"/>
+    <path android:fillColor="#0870B5" android:pathData="M184,444 L320,444 L332,468 L196,468 Z"/>
+    <!-- V mark with dimensional blue side faces -->
+    <path android:fillColor="#27A9E8" android:pathData="M230,72 L300,72 L402,337 L365,410 L330,410 Z"/>
+    <path android:fillColor="#075A99" android:pathData="M330,410 L365,410 L380,444 L344,444 Z"/>
+    <path android:fillColor="#5AC8F2" android:pathData="M430,72 L500,72 L378,410 L330,410 Z"/>
+    <path android:fillColor="#0870B5" android:pathData="M500,72 L512,92 L390,430 L378,410 Z"/>
+    <path android:fillColor="#064F88" android:pathData="M330,410 L378,410 L390,430 L344,444 Z"/>
 </vector>
