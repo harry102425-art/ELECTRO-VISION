@@ -2,12 +2,16 @@ package com.electrovision.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DeveloperBoard
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,8 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class PlacedPart(val label: String, val x: Float, val y: Float)
-private data class CopperTrace(val start: Offset, val end: Offset)
+private data class BoardPart(val name: String, val x: Float, val y: Float, val ref: String)
+private data class BoardTrack(val from: Offset, val to: Offset, val layer: String)
 
 @Composable
 internal fun PcbEditorScreen(
@@ -33,108 +37,181 @@ internal fun PcbEditorScreen(
     foreground: Color,
     muted: Color
 ) {
-    var tool by remember { mutableStateOf("Place") }
-    var part by remember { mutableStateOf("ESP32") }
-    var layer by remember { mutableStateOf("Top copper") }
-    val placedParts = remember { mutableStateListOf<PlacedPart>() }
-    val traces = remember { mutableStateListOf<CopperTrace>() }
-    var lastTracePoint by remember { mutableStateOf<Offset?>(null) }
+    val boardBg = Color(0xFF123D35)
+    val boardGrid = Color(0xFF2B6659)
+    val gold = Color(0xFFE7B75B)
+    var activeTool by remember { mutableStateOf("Select") }
+    var selectedPart by remember { mutableStateOf("ESP32 DevKit") }
+    var activeLayer by remember { mutableStateOf("F.Cu") }
+    var lastPoint by remember { mutableStateOf<Offset?>(null) }
+    var selectedRef by remember { mutableStateOf<String?>(null) }
+    var boardName by remember { mutableStateOf("EV-CONTROLLER-01") }
+    var showLayers by remember { mutableStateOf(false) }
+    var showParts by remember { mutableStateOf(false) }
+    var gridOn by remember { mutableStateOf(true) }
+    val parts = remember { mutableStateListOf<BoardPart>() }
+    val tracks = remember { mutableStateListOf<BoardTrack>() }
+    val tools = listOf("Select", "Place", "Track", "Via", "Zone")
+    val library = listOf("ESP32 DevKit", "Arduino Nano", "Resistor", "LED", "Capacitor", "Header", "USB-C")
+    val refs = listOf("U1", "R1", "D1", "C1", "J1", "J2", "Q1")
 
     Column(
-        Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().padding(padding).background(Color(0xFFF1F4F8)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("PCB DESIGN STUDIO", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Interactive board editor", color = foreground, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("ELECTRO VISION  /  PCB", color = accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+                Text("PCB Design Studio", color = Color(0xFF15243A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Surface(color = accent.copy(alpha = .12f), shape = RoundedCornerShape(30.dp)) {
-                Text("BETA", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
-            }
-        }
-        Text("Choose a tool or component, then tap the board to place it.", color = muted, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Place", "Track").forEach { item ->
-                FilterChip(selected = tool == item, onClick = { tool = item; lastTracePoint = null }, label = { Text(item) })
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { placedParts.clear(); traces.clear(); lastTracePoint = null }) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = "Clear board", tint = muted)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("ESP32", "Resistor", "LED", "Header").forEach { item ->
-                FilterChip(selected = part == item, onClick = { part = item; tool = "Place" }, label = { Text(item, fontSize = 10.sp) })
-            }
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF12343A))
-        ) {
-            Column(Modifier.fillMaxSize().padding(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.DeveloperBoard, null, tint = Color(0xFF8EDBC8))
-                    Spacer(Modifier.width(8.dp))
-                    Text("EV-BOARD-01", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(layer.uppercase(), color = Color(0xFF8EDBC8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Surface(color = Color(0xFFE4F5EF), shape = RoundedCornerShape(20.dp)) {
+                Row(Modifier.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(Color(0xFF15966B), CircleShape))
+                    Spacer(Modifier.width(5.dp))
+                    Text("LOCAL PROJECT", color = Color(0xFF147A5C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(8.dp))
-                Canvas(
-                    Modifier.fillMaxWidth().weight(1f)
-                        .background(Color(0xFF19464A), RoundedCornerShape(12.dp))
-                        .pointerInput(tool, part) {
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.DeveloperBoard, null, tint = accent, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(boardName, color = Color(0xFF1B2A40), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("2-layer • 50 × 50 mm • 1.6 mm FR-4", color = Color(0xFF778397), fontSize = 9.sp)
+                    }
+                    IconButton(onClick = { showLayers = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Layers, "Layers", tint = accent) }
+                    IconButton(onClick = { gridOn = !gridOn }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.GridOn, "Grid", tint = if (gridOn) accent else muted) }
+                    IconButton(onClick = { parts.clear(); tracks.clear(); selectedRef = null; lastPoint = null }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.DeleteOutline, "Clear", tint = Color(0xFFB84C4C)) }
+                }
+                Divider(color = Color(0xFFE9EDF2))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(tools) { tool ->
+                        FilterChip(
+                            selected = activeTool == tool,
+                            onClick = { activeTool = tool; lastPoint = null; if (tool == "Place") showParts = true },
+                            label = { Text(tool, fontSize = 10.sp, fontWeight = FontWeight.SemiBold) },
+                            leadingIcon = if (activeTool == tool) ({ Icon(Icons.Default.Check, null, modifier = Modifier.size(14.dp)) }) else null
+                        )
+                    }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth().weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxSize().padding(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("BOARD EDITOR", color = Color(0xFF526176), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+                    Text(activeLayer, color = if (activeLayer == "F.Cu") Color(0xFFB77A17) else Color(0xFF2776B9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(5.dp))
+                    Text("100%", color = Color(0xFF8792A2), fontSize = 9.sp)
+                }
+                Spacer(Modifier.height(7.dp))
+                Box(Modifier.fillMaxSize().background(boardBg, RoundedCornerShape(10.dp)).border(1.dp, Color(0xFF2B6659), RoundedCornerShape(10.dp))) {
+                    Canvas(
+                        Modifier.fillMaxSize().pointerInput(activeTool, selectedPart, activeLayer) {
                             detectTapGestures { tap ->
-                                val normalized = Offset(
-                                    (tap.x / size.width).coerceIn(.04f, .96f),
-                                    (tap.y / size.height).coerceIn(.04f, .96f)
-                                )
-                                if (tool == "Place") {
-                                    placedParts.add(PlacedPart(part, normalized.x, normalized.y))
-                                } else {
-                                    val previous = lastTracePoint
-                                    if (previous != null) traces.add(CopperTrace(previous, normalized))
-                                    lastTracePoint = normalized
+                                val p = Offset((tap.x / size.width).coerceIn(.04f, .96f), (tap.y / size.height).coerceIn(.04f, .96f))
+                                when (activeTool) {
+                                    "Place" -> {
+                                        val ref = refs.getOrNull(parts.size.coerceAtMost(refs.lastIndex)) ?: "U${parts.size + 1}"
+                                        parts.add(BoardPart(selectedPart, p.x, p.y, ref))
+                                        selectedRef = ref
+                                    }
+                                    "Track" -> {
+                                        val old = lastPoint
+                                        if (old != null) tracks.add(BoardTrack(old, p, activeLayer))
+                                        lastPoint = p
+                                    }
+                                    "Via" -> tracks.add(BoardTrack(p, Offset(p.x + .001f, p.y + .001f), "Via"))
+                                    else -> selectedRef = parts.minByOrNull { (it.x-p.x)*(it.x-p.x)+(it.y-p.y)*(it.y-p.y) }?.ref
                                 }
                             }
                         }
-                ) {
-                    val grid = Color(0xFF47736F)
-                    val stepX = size.width / 16f
-                    val stepY = size.height / 20f
-                    for (x in 0..16) for (y in 0..20) {
-                        drawCircle(grid, radius = 1.5f, center = Offset(x * stepX, y * stepY))
+                    ) {
+                        if (gridOn) {
+                            val sx = size.width / 24f
+                            val sy = size.height / 30f
+                            for (x in 0..24) for (y in 0..30) drawCircle(boardGrid, 1.4f, Offset(x*sx, y*sy))
+                        }
+                        val copper = if (activeLayer == "F.Cu") gold else Color(0xFF61B7E8)
+                        tracks.forEach { t ->
+                            drawLine(if (t.layer == "Via") Color(0xFFE7D7A1) else if (t.layer == "F.Cu") gold else Color(0xFF61B7E8),
+                                Offset(t.from.x*size.width,t.from.y*size.height), Offset(t.to.x*size.width,t.to.y*size.height), 5f, cap = StrokeCap.Round)
+                        }
+                        parts.forEach { p ->
+                            val c = Offset(p.x*size.width,p.y*size.height)
+                            val w = if (p.name.contains("ESP32") || p.name.contains("Arduino")) 76f else if (p.name == "USB-C") 34f else 42f
+                            val h = if (p.name.contains("ESP32") || p.name.contains("Arduino")) 38f else 24f
+                            drawRoundRect(Color(0xFF26394B), Offset(c.x-w/2,c.y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(4f))
+                            drawRoundRect(if (selectedRef == p.ref) Color(0xFF63D7C3) else copper, Offset(c.x-w/2,c.y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(4f), style=Stroke(if(selectedRef==p.ref) 3f else 1.8f))
+                            for (i in 0..3) {
+                                val py = c.y - h/2 + (i+1)*h/5
+                                drawCircle(Color(0xFFD5B66C), 2.2f, Offset(c.x-w/2+4,py))
+                                drawCircle(Color(0xFFD5B66C), 2.2f, Offset(c.x+w/2-4,py))
+                            }
+                        }
+                        lastPoint?.let { drawCircle(Color.White, 7f, Offset(it.x*size.width,it.y*size.height), style=Stroke(2f)) }
                     }
-                    val copper = if (layer == "Top copper") Color(0xFFE6B85C) else Color(0xFF8BC8E8)
-                    traces.forEach { trace ->
-                        drawLine(copper, Offset(trace.start.x * size.width, trace.start.y * size.height), Offset(trace.end.x * size.width, trace.end.y * size.height), strokeWidth = 5f, cap = StrokeCap.Round)
+                    Column(Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                        Text("F.Cu  •  B.Cu", color=Color(0xFFD1E9DF), fontSize=8.sp, fontWeight=FontWeight.Bold)
+                        Text("Grid 1.00 mm", color=Color(0xFF9CC3B6), fontSize=8.sp)
                     }
-                    placedParts.forEach { placed ->
-                        val center = Offset(placed.x * size.width, placed.y * size.height)
-                        val width = when (placed.label) { "ESP32" -> 76f; "Header" -> 46f; else -> 34f }
-                        val height = when (placed.label) { "ESP32" -> 38f; "Header" -> 16f; else -> 24f }
-                        drawRoundRect(Color(0xFF263746), topLeft = Offset(center.x - width / 2, center.y - height / 2), size = Size(width, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f))
-                        drawRoundRect(copper, topLeft = Offset(center.x - width / 2, center.y - height / 2), size = Size(width, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f), style = Stroke(width = 2f))
-                        drawCircle(Color(0xFFB9C7C6), radius = 3.5f, center = Offset(center.x - width / 2 + 6f, center.y))
-                        drawCircle(Color(0xFFB9C7C6), radius = 3.5f, center = Offset(center.x + width / 2 - 6f, center.y))
-                    }
-                    if (tool == "Track" && lastTracePoint != null) {
-                        val point = lastTracePoint!!
-                        drawCircle(Color(0xFF8EDBC8), radius = 7f, center = Offset(point.x * size.width, point.y * size.height), style = Stroke(width = 3f))
-                    }
+                    Text("X 0.00   Y 0.00", Modifier.align(Alignment.BottomStart).padding(8.dp), color=Color(0xFFB8D7CC), fontSize=8.sp)
                 }
                 Spacer(Modifier.height(7.dp))
-                Text(if (tool == "Track") "Track mode: tap two points to draw a copper segment." else "Place mode: tap anywhere to add $part.", color = Color(0xFFB8D5D0), fontSize = 10.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${parts.size} footprints  •  ${tracks.size} segments", color=Color(0xFF6C788A), fontSize=9.sp, modifier=Modifier.weight(1f))
+                    Text("Undo", color=accent, fontSize=10.sp, modifier=Modifier.clickable { if (tracks.isNotEmpty()) tracks.removeAt(tracks.lastIndex) else if(parts.isNotEmpty()) parts.removeAt(parts.lastIndex) })
+                    Spacer(Modifier.width(14.dp))
+                    Text("Fit board", color=accent, fontSize=10.sp)
+                }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("Top copper", "Bottom copper").forEach { name ->
-                FilterChip(selected = layer == name, onClick = { layer = name }, label = { Text(name, fontSize = 10.sp) })
+
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("COMPONENTS & INSPECTOR", color=Color(0xFF526176), fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=.8.sp, modifier=Modifier.weight(1f))
+                    Text("Library  ›", color=accent, fontSize=10.sp, modifier=Modifier.clickable { showParts=true })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ESP32 DevKit","Resistor","LED","Capacitor").forEach { name ->
+                        Surface(color=if(selectedPart==name) accent.copy(alpha=.12f) else Color(0xFFF1F4F8), shape=RoundedCornerShape(8.dp), modifier=Modifier.clickable { selectedPart=name; activeTool="Place"; showParts=true }) {
+                            Text(name, color=if(selectedPart==name) accent else Color(0xFF657286), fontSize=9.sp, modifier=Modifier.padding(horizontal=8.dp,vertical=7.dp))
+                        }
+                    }
+                }
+                Text(selectedRef?.let { "Selected: $it  •  Tap a component on the board to inspect" } ?: "Select a footprint to view its reference and properties.", color=Color(0xFF7B8797), fontSize=9.sp)
             }
-            Spacer(Modifier.weight(1f))
-            Text("${placedParts.size} parts • ${traces.size} tracks", color = muted, fontSize = 10.sp)
         }
-        Text("Prototype editor: visual placement only. Electrical connectivity, DRC/ERC and Gerber export are not included yet.", color = muted, fontSize = 10.sp, lineHeight = 14.sp)
+        Text("DESIGN PREVIEW  •  Electrical netlist, DRC and Gerber fabrication export are not implemented yet.", color=Color(0xFF8792A2), fontSize=8.sp)
+    }
+
+    if (showLayers) {
+        AlertDialog(onDismissRequest={showLayers=false}, title={Text("Layer manager")}, text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf("F.Cu","B.Cu","F.Silkscreen","Edge.Cuts").forEach { name ->
+                    Row(Modifier.fillMaxWidth().clickable { activeLayer=name; showLayers=false }.padding(6.dp), verticalAlignment=Alignment.CenterVertically) {
+                        RadioButton(selected=activeLayer==name,onClick={activeLayer=name;showLayers=false})
+                        Text(name, fontSize=13.sp)
+                    }
+                }
+            }
+        }, confirmButton={TextButton(onClick={showLayers=false}){Text("Done")}})
+    }
+    if (showParts) {
+        AlertDialog(onDismissRequest={showParts=false}, title={Text("Footprint library")}, text={
+            Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                library.forEach { name ->
+                    TextButton(onClick={selectedPart=name;activeTool="Place";showParts=false}, modifier=Modifier.fillMaxWidth()) {
+                        Text(name, modifier=Modifier.weight(1f))
+                        Icon(Icons.Default.Add, null)
+                    }
+                }
+            }
+        }, confirmButton={TextButton(onClick={showParts=false}){Text("Close")}})
     }
 }
