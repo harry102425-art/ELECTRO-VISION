@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 private data class BoardPart(val name: String, val x: Float, val y: Float, val ref: String)
 private data class BoardTrack(val from: Offset, val to: Offset, val layer: String)
 
+// PCB workspace preview: placement checks are advisory and do not replace a full DRC engine.
+
 @Composable
 internal fun PcbEditorScreen(
     padding: PaddingValues,
