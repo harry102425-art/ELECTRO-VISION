@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -161,11 +162,10 @@ private fun HomeScreen() {
                         border = androidx.compose.foundation.BorderStroke(1.dp, BorderBlue),
                         shadowElevation = 5.dp
                     ) {
-                        Icon(
-                            Icons.Default.Bolt,
-                            contentDescription = "Electronics",
-                            tint = Blue,
-                            modifier = Modifier.padding(16.dp).size(34.dp)
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(id = R.drawable.electro_vision_logo),
+                            contentDescription = "ELECTRO VISION logo",
+                            modifier = Modifier.padding(7.dp).size(54.dp)
                         )
                     }
                 }
