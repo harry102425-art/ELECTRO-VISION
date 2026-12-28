@@ -52,12 +52,23 @@ internal fun PcbEditorScreen(
     var boardName by remember { mutableStateOf("EV-CONTROLLER-01") }
     var showLayers by remember { mutableStateOf(false) }
     var showParts by remember { mutableStateOf(false) }
+    var showDrc by remember { mutableStateOf(false) }
     var gridOn by remember { mutableStateOf(true) }
     val parts = remember { mutableStateListOf<BoardPart>() }
     val tracks = remember { mutableStateListOf<BoardTrack>() }
     val tools = listOf("Select", "Place", "Track", "Via", "Zone")
-    val library = listOf("ESP32 DevKit", "Arduino Nano", "Resistor", "Capacitor", "LED", "Diode", "NPN Transistor", "MOSFET", "Op-Amp", "8-pin IC", "Header", "USB-C", "Push Button", "Battery", "GND", "VCC")
-    val refs = listOf("U1", "R1", "D1", "C1", "J1", "J2", "Q1")
+    val library = listOf("ESP32 DevKit", "ESP32-WROOM", "Arduino Uno R3", "Arduino Nano", "Raspberry Pi Pico", "STM32 Blue Pill", "ATmega328P", "NE555 Timer", "LM358 Op-Amp", "74HC595 Shift Register", "L298N Motor Driver", "Resistor", "Capacitor", "Electrolytic Capacitor", "LED", "Diode", "NPN Transistor", "PNP Transistor", "MOSFET", "Crystal", "Inductor", "Fuse", "Push Button", "Relay", "Buzzer", "LDR", "DHT11 Sensor", "HC-SR04 Ultrasonic", "OLED 0.96", "USB-C", "Header", "Battery", "GND", "VCC")
+    val drcMessages = buildList<String> {
+        if (parts.isEmpty()) add("No components placed. Add footprints before checking the board.")
+        parts.forEach { part -> if (part.x < .08f || part.x > .92f || part.y < .08f || part.y > .92f) add(part.ref + " is close to the board edge. Check edge clearance.") }
+        for (i in parts.indices) for (j in i + 1 until parts.size) {
+            val a = parts[i]; val b = parts[j]
+            val dx = a.x - b.x; val dy = a.y - b.y
+            if (dx * dx + dy * dy < .0064f) add(a.ref + " and " + b.ref + " may overlap. Move the footprints apart.")
+        }
+        if (tracks.isEmpty() && parts.size > 1) add("No copper tracks found. Route the required connections.")
+        if (isEmpty()) add("No basic placement warnings found. This is not a full electrical DRC.")
+    }
 
     Column(
         Modifier.fillMaxSize().padding(padding).background(Color(0xFFF1F4F8)).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -90,6 +101,7 @@ internal fun PcbEditorScreen(
                         Text("2-layer • 50 × 50 mm • 1.6 mm FR-4", color = Color(0xFF778397), fontSize = 9.sp)
                     }
                     IconButton(onClick = { showLayers = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Layers, "Layers", tint = accent) }
+                    IconButton(onClick = { showDrc = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Rule, "Design checks", tint = accent) }
                     IconButton(onClick = { gridOn = !gridOn }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.GridOn, "Grid", tint = if (gridOn) accent else muted) }
                     IconButton(onClick = { parts.clear(); tracks.clear(); selectedRef = null; lastPoint = null }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.DeleteOutline, "Clear", tint = Color(0xFFB84C4C)) }
                 }
@@ -223,6 +235,16 @@ internal fun PcbEditorScreen(
         Text("DESIGN PREVIEW  •  Electrical netlist, DRC and Gerber fabrication export are not implemented yet.", color=Color(0xFF8792A2), fontSize=8.sp)
     }
 
+    if (showDrc) {
+        AlertDialog(onDismissRequest = { showDrc = false }, title = { Text("PCB design checks") }, text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Basic visual checks only. Not a substitute for electrical-rule checking or manufacturing DRC.", color = Color(0xFF778397), fontSize = 11.sp)
+                drcMessages.forEach { message -> Row(verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Default.Info, null, tint = accent, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(message, fontSize = 12.sp, color = Color(0xFF26364B))
+                } }
+            }
+        }, confirmButton = { TextButton(onClick = { showDrc = false }) { Text("DONE") } })
+    }
     if (showLayers) {
         AlertDialog(onDismissRequest={showLayers=false}, title={Text("Layer manager")}, text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
