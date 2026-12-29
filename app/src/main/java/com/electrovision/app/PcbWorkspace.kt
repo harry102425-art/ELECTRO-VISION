@@ -54,6 +54,7 @@ internal fun PcbEditorScreen(
     var boardName by remember { mutableStateOf("EV-CONTROLLER-01") }
     var showLayers by remember { mutableStateOf(false) }
     var showParts by remember { mutableStateOf(false) }
+    var libraryQuery by remember { mutableStateOf("") }
     var showDrc by remember { mutableStateOf(false) }
     var gridOn by remember { mutableStateOf(true) }
     val parts = remember { mutableStateListOf<BoardPart>() }
@@ -253,10 +254,12 @@ internal fun PcbEditorScreen(
     }
     if (showParts) {
         AlertDialog(onDismissRequest={showParts=false}, title={Text("Footprint library")}, text={
-            Column(verticalArrangement=Arrangement.spacedBy(5.dp), modifier=Modifier.heightIn(max=460.dp)) {
-                Text("Choose a component to place. Preview shows a simplified schematic symbol; board pads are illustrative.", color=Color(0xFF778397), fontSize=10.sp)
+            Column(verticalArrangement=Arrangement.spacedBy(7.dp), modifier=Modifier.heightIn(max=480.dp)) {
+                Text("Search and choose a component. Verify footprint dimensions against datasheets before fabrication.", color=Color(0xFF778397), fontSize=10.sp)
+                OutlinedTextField(value=libraryQuery, onValueChange={libraryQuery=it}, modifier=Modifier.fillMaxWidth(), singleLine=true, placeholder={Text("Search footprints", fontSize=12.sp)}, leadingIcon={Icon(Icons.Default.Search, contentDescription="Search footprints")})
+                val filteredLibrary = library.filter { it.contains(libraryQuery, ignoreCase=true) }
                 androidx.compose.foundation.lazy.LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                    items(library) { name ->
+                    items(filteredLibrary) { name ->
                         Row(
                             Modifier.fillMaxWidth()
                                 .background(Color(0xFFF4F7FA), RoundedCornerShape(9.dp))
