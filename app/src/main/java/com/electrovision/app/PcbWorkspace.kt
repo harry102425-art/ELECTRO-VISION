@@ -177,15 +177,7 @@ internal fun PcbEditorScreen(
                         }
                         parts.forEach { p ->
                             val c = Offset(p.x*size.width,p.y*size.height)
-                            val w = if (p.name.contains("ESP32") || p.name.contains("Arduino")) 76f else if (p.name == "USB-C") 34f else 42f
-                            val h = if (p.name.contains("ESP32") || p.name.contains("Arduino")) 38f else 24f
-                            drawRoundRect(Color(0xFF26394B), Offset(c.x-w/2,c.y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(4f))
-                            drawRoundRect(if (selectedRef == p.ref) Color(0xFF63D7C3) else copper, Offset(c.x-w/2,c.y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(4f), style=Stroke(if(selectedRef==p.ref) 3f else 1.8f))
-                            for (i in 0..3) {
-                                val py = c.y - h/2 + (i+1)*h/5
-                                drawCircle(Color(0xFFD5B66C), 2.2f, Offset(c.x-w/2+4,py))
-                                drawCircle(Color(0xFFD5B66C), 2.2f, Offset(c.x+w/2-4,py))
-                            }
+                            drawDetailedFootprint(p.name, p.ref, c, selectedRef == p.ref, copper)
                         }
                         lastPoint?.let { drawCircle(Color.White, 7f, Offset(it.x*size.width,it.y*size.height), style=Stroke(2f)) }
                     }
@@ -344,4 +336,97 @@ private fun SymbolPreview(name: String, accent: Color) {
             }
         }
     }
+}
+
+
+// Detailed, recognizable PCB footprints. Dimensions are illustrative screen units,
+// not manufacturing-verified land patterns; exact pad geometry must be checked to datasheets.
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDetailedFootprint(
+    name: String, ref: String, center: Offset, selected: Boolean, copper: Color
+) {
+    val ink = if (selected) Color(0xFF63D7C3) else copper
+    val body = Color(0xFF26394B)
+    val pad = Color(0xFFD5B66C)
+    val x = center.x
+    val y = center.y
+    val isEsp = name.contains("ESP32")
+    val isArduino = name.contains("Arduino")
+    val isPico = name.contains("Pico")
+    val isController = isEsp || isArduino || isPico || name.contains("STM32")
+    if (isEsp) {
+        val w = 184f; val h = 100f
+        drawRoundRect(Color(0xFF18242D), Offset(x-w/2,y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(5f))
+        drawRoundRect(ink, Offset(x-w/2,y-h/2), Size(w,h), androidx.compose.ui.geometry.CornerRadius(5f), style=Stroke(if(selected) 3f else 1.8f))
+        // Two rows of castellated header pads, with a clear module keep-out.
+        for (i in 0 until 15) {
+            val px = x-w/2+12f+i*11.4f
+            drawRoundRect(pad, Offset(px-3.5f,y-h/2+2f), Size(7f,9f), androidx.compose.ui.geometry.CornerRadius(1.5f))
+            drawRoundRect(pad, Offset(px-3.5f,y+h/2-11f), Size(7f,9f), androidx.compose.ui.geometry.CornerRadius(1.5f))
+        }
+        drawRoundRect(Color(0xFF777E82), Offset(x-48f,y-34f), Size(96f,68f), androidx.compose.ui.geometry.CornerRadius(4f))
+        drawRoundRect(Color(0xFF9DA3A5), Offset(x-44f,y-30f), Size(88f,60f), androidx.compose.ui.geometry.CornerRadius(3f), style=Stroke(1.5f))
+        // ESP module shield and antenna trace.
+        drawRoundRect(Color(0xFFB8BFC0), Offset(x-35f,y-23f), Size(70f,46f), androidx.compose.ui.geometry.CornerRadius(3f))
+        for (i in 0..4) drawLine(Color(0xFF697579), Offset(x-35f,y-17f+i*7f), Offset(x-27f,y-17f+i*7f), 2f)
+        drawRoundRect(Color(0xFF202A30), Offset(x-16f,y-17f), Size(48f,34f), androidx.compose.ui.geometry.CornerRadius(2f))
+        // USB connector, buttons, status LED and small passives.
+        drawRoundRect(Color(0xFFB9C1C5), Offset(x+w/2-4f,y-17f), Size(17f,34f), androidx.compose.ui.geometry.CornerRadius(3f))
+        drawRoundRect(Color(0xFF56636A), Offset(x+w/2+1f,y-11f), Size(7f,22f), androidx.compose.ui.geometry.CornerRadius(2f))
+        drawCircle(Color(0xFF20272C), 5f, Offset(x+62f,y-38f))
+        drawCircle(Color(0xFF20272C), 5f, Offset(x+62f,y+38f))
+        drawCircle(Color(0xFFE64B4B), 3f, Offset(x+40f,y+34f))
+        for (i in 0..3) drawRoundRect(pad, Offset(x+20f+i*9f,y+30f), Size(5f,4f), androidx.compose.ui.geometry.CornerRadius(1f))
+    } else if (isController) {
+        val w= if(isArduino) 174f else 142f; val h= if(isArduino) 112f else 88f
+        drawRoundRect(body,Offset(x-w/2,y-h/2),Size(w,h),androidx.compose.ui.geometry.CornerRadius(5f))
+        drawRoundRect(ink,Offset(x-w/2,y-h/2),Size(w,h),androidx.compose.ui.geometry.CornerRadius(5f),style=Stroke(if(selected)3f else 2f))
+        val count=if(isArduino) 14 else 10
+        for(i in 0 until count) {
+            val px=x-w/2+9f+i*(w-18f)/(count-1)
+            drawRoundRect(pad,Offset(px-3f,y-h/2+2f),Size(6f,10f),androidx.compose.ui.geometry.CornerRadius(1f))
+            drawRoundRect(pad,Offset(px-3f,y+h/2-12f),Size(6f,10f),androidx.compose.ui.geometry.CornerRadius(1f))
+        }
+        drawRoundRect(Color(0xFF53616A),Offset(x-31f,y-25f),Size(62f,50f),androidx.compose.ui.geometry.CornerRadius(4f))
+        drawRoundRect(Color(0xFF111A20),Offset(x-24f,y-18f),Size(48f,36f),androidx.compose.ui.geometry.CornerRadius(2f))
+        drawRoundRect(Color(0xFFB8C0C4),Offset(x+w/2-12f,y-12f),Size(22f,24f),androidx.compose.ui.geometry.CornerRadius(3f))
+        drawCircle(Color(0xFFE34A4A),4f,Offset(x+40f,y+25f))
+    } else {
+        val isConnector=name=="USB-C" || name=="Header"
+        val isPassive=name=="Resistor" || name=="Capacitor" || name=="Electrolytic Capacitor" || name=="LED" || name=="Diode" || name=="Inductor" || name=="Fuse"
+        val isDip=name.contains("NE555") || name.contains("74HC") || name.contains("ATmega") || name.contains("LM358") || name.contains("L298")
+        val w=when { isConnector->74f; isDip->76f; isPassive->54f; name=="HC-SR04 Ultrasonic"->108f; else->68f }
+        val h=when { isConnector->48f; isDip->42f; isPassive->28f; name=="HC-SR04 Ultrasonic"->52f; else->46f }
+        drawRoundRect(body,Offset(x-w/2,y-h/2),Size(w,h),androidx.compose.ui.geometry.CornerRadius(4f))
+        drawRoundRect(ink,Offset(x-w/2,y-h/2),Size(w,h),androidx.compose.ui.geometry.CornerRadius(4f),style=Stroke(if(selected)3f else 1.8f))
+        if(isDip) {
+            for(i in 0..5) {
+                val py=y-h/2+5f+i*6.3f
+                drawRoundRect(pad,Offset(x-w/2-5f,py),Size(10f,3.5f),androidx.compose.ui.geometry.CornerRadius(1f))
+                drawRoundRect(pad,Offset(x+w/2-5f,py),Size(10f,3.5f),androidx.compose.ui.geometry.CornerRadius(1f))
+            }
+            drawRoundRect(Color(0xFF10191F),Offset(x-24f,y-13f),Size(48f,26f),androidx.compose.ui.geometry.CornerRadius(3f))
+            drawArc(ink,180f,180f,false,Offset(x-5f,y-h/2-2f),Size(10f,5f),style=Stroke(1.5f))
+        } else if(isPassive) {
+            drawRoundRect(Color(0xFFB9BFC1),Offset(x-13f,y-8f),Size(26f,16f),androidx.compose.ui.geometry.CornerRadius(3f))
+            drawLine(pad,Offset(x-w/2+3f,y),Offset(x-13f,y),4f)
+            drawLine(pad,Offset(x+13f,y),Offset(x+w/2-3f,y),4f)
+            if(name=="LED") drawCircle(Color(0xFFE34A4A),5f,Offset(x,y))
+            if(name=="Electrolytic Capacitor") drawLine(ink,Offset(x-7f,y-5f),Offset(x-7f,y+5f),2f)
+        } else if(isConnector) {
+            for(i in 0..4) drawRoundRect(pad,Offset(x-w/2+7f+i*11f,y+h/2-8f),Size(7f,10f),androidx.compose.ui.geometry.CornerRadius(1f))
+            drawRoundRect(Color(0xFFB9C1C5),Offset(x-18f,y-14f),Size(36f,28f),androidx.compose.ui.geometry.CornerRadius(4f))
+        } else if(name=="HC-SR04 Ultrasonic") {
+            drawCircle(Color(0xFFB9C1C5),17f,Offset(x-25f,y-4f),style=Stroke(4f))
+            drawCircle(Color(0xFFB9C1C5),17f,Offset(x+25f,y-4f),style=Stroke(4f))
+            for(i in 0..3) drawCircle(pad,3f,Offset(x-18f+i*12f,y+h/2-3f))
+        } else {
+            for(i in 0..3) {
+                val py=y-h/2+7f+i*10f
+                drawRoundRect(pad,Offset(x-w/2-4f,py),Size(8f,5f),androidx.compose.ui.geometry.CornerRadius(1f))
+                drawRoundRect(pad,Offset(x+w/2-4f,py),Size(8f,5f),androidx.compose.ui.geometry.CornerRadius(1f))
+            }
+            drawRoundRect(Color(0xFF111A20),Offset(x-17f,y-15f),Size(34f,30f),androidx.compose.ui.geometry.CornerRadius(3f))
+        }
+    }
+    if(selected) drawCircle(Color(0xFF63D7C3),4f,Offset(x,y),style=Stroke(1.5f))
 }
