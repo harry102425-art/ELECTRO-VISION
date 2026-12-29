@@ -90,7 +90,7 @@ private fun ElectroVisionApp(context: Context) {
                     "Home" -> HomeScreen(padding, accent, surface, foreground, muted, darkMode, accentIndex, { value -> darkMode=value; prefs.edit().putBoolean("dark_mode", value).apply() }, { value -> accentIndex=value; prefs.edit().putInt("accent", value).apply() }) { selectedTab=it }
                     "Projects" -> ProjectsScreen(padding, accent, surface, foreground, muted)
                     "PCB" -> PcbEditorScreen(PaddingValues(0.dp), accent, surface, foreground, muted) { selectedTab = "Home" }
-                    "Parts" -> InfoScreen(padding, "Component Library", "Browse microcontrollers, sensors, modules, connectors and electronic components.", Icons.Default.Memory, accent, surface, foreground, muted)
+                    "Parts" -> ComponentLibraryScreen(padding, accent, surface, foreground, muted)
                     else -> OfflineAssistantScreen(padding, accent, surface, foreground, muted)
                 }
             }
@@ -307,6 +307,93 @@ private fun PcbScreen(padding:PaddingValues, accent:Color, surface:Color, foregr
         }
     }
     if(showParts) AlertDialog(onDismissRequest={showParts=false}, title={Text("Add component")}, text={Text("Component placement is part of the upcoming PCB editor milestone. The current board is a visual workspace preview.")}, confirmButton={TextButton(onClick={showParts=false}){Text("OK")}})
+}
+
+
+private data class LibraryComponent(val name:String, val category:String, val details:String, val voltage:String)
+
+@Composable
+private fun ComponentLibraryScreen(padding:PaddingValues, accent:Color, surface:Color, foreground:Color, muted:Color) {
+    val components = remember {
+        listOf(
+            LibraryComponent("Arduino Uno R3","Microcontrollers","ATmega328P • 14 digital I/O • 6 analog inputs","5V logic"),
+            LibraryComponent("Arduino Nano","Microcontrollers","ATmega328P • compact development board","5V logic"),
+            LibraryComponent("ESP32 DevKit V1","Microcontrollers","Wi-Fi + Bluetooth • dual-core MCU","3.3V GPIO"),
+            LibraryComponent("ESP8266 NodeMCU","Microcontrollers","Wi-Fi development board","3.3V GPIO"),
+            LibraryComponent("Raspberry Pi Pico","Microcontrollers","RP2040 dual-core MCU • 26 GPIO","3.3V GPIO"),
+            LibraryComponent("STM32 Blue Pill","Microcontrollers","STM32F103C8 • ARM Cortex-M3","3.3V GPIO"),
+            LibraryComponent("DHT11","Sensors","Temperature and humidity sensor","3–5V"),
+            LibraryComponent("HC-SR04","Sensors","Ultrasonic distance sensor","5V"),
+            LibraryComponent("MPU6050","Sensors","6-axis accelerometer + gyroscope","3.3V–5V module"),
+            LibraryComponent("PIR HC-SR501","Sensors","Passive infrared motion sensor","5V"),
+            LibraryComponent("LDR","Sensors","Light-dependent resistor","Passive"),
+            LibraryComponent("OLED SSD1306","Displays","0.96-inch I2C display • 128×64","3.3V–5V module"),
+            LibraryComponent("LCD 16×2 I2C","Displays","16-character × 2-line display","5V module"),
+            LibraryComponent("WS2812B","LEDs","Addressable RGB LED","5V"),
+            LibraryComponent("NE555","ICs","Timer IC • DIP-8","Check datasheet"),
+            LibraryComponent("LM358","ICs","Dual operational amplifier","3–32V"),
+            LibraryComponent("74HC595","ICs","8-bit serial-in parallel-out shift register","2–6V"),
+            LibraryComponent("L298N","Drivers","Dual H-bridge motor driver module","Module supply varies"),
+            LibraryComponent("AMS1117-3.3","Power","3.3V linear regulator","Check thermal limits"),
+            LibraryComponent("7805","Power","5V linear regulator • TO-220","Check thermal limits"),
+            LibraryComponent("BC547","Transistors","NPN general-purpose transistor","Check datasheet"),
+            LibraryComponent("IRLZ44N","Transistors","N-channel logic-level MOSFET","Check gate limits"),
+            LibraryComponent("1N4007","Diodes","General-purpose rectifier diode","1000V reverse rating"),
+            LibraryComponent("1N4148","Diodes","Small-signal switching diode","Check datasheet"),
+            LibraryComponent("Resistor 1kΩ","Passives","Through-hole resistor • verify power rating","Passive"),
+            LibraryComponent("Capacitor 100nF","Passives","Ceramic decoupling capacitor","Check voltage rating"),
+            LibraryComponent("SG90 Servo","Motors & Actuators","Micro servo motor","Typically 4.8–6V"),
+            LibraryComponent("HC-05","Modules","Bluetooth serial module","Module-dependent")
+        )
+    }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("All") }
+    var selected by remember { mutableStateOf<LibraryComponent?>(null) }
+    val categories = listOf("All","Microcontrollers","Sensors","Displays","ICs","Drivers","Power","Transistors","Diodes","Passives","LEDs","Motors & Actuators","Modules")
+    val filtered = components.filter { (category=="All" || it.category==category) && (query.isBlank() || it.name.contains(query,true) || it.details.contains(query,true) || it.category.contains(query,true)) }
+    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp, vertical=12.dp)) {
+        PageHeader("PARTS DATABASE","Component library",accent,foreground)
+        Spacer(Modifier.height(5.dp))
+        Text("${components.size} reference components • Search by name or category",color=muted,fontSize=11.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search ESP32, sensor, resistor…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(query.isNotEmpty()) IconButton(onClick={query=""}){Icon(Icons.Default.Close,"Clear")} else null},shape=RoundedCornerShape(14.dp))
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            items(categories) { item ->
+                FilterChip(selected=category==item,onClick={category=item},label={Text(item,fontSize=10.sp)})
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("${filtered.size} results",color=muted,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=18.dp)) {
+            items(filtered) { part ->
+                Card(onClick={selected=part},colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(38.dp).background(accent.copy(alpha=.12f),RoundedCornerShape(11.dp)),contentAlignment=Alignment.Center) {
+                            Icon(when(part.category){"Microcontrollers"->Icons.Default.Memory;"Sensors"->Icons.Default.Sensors;"Displays"->Icons.Default.SmartDisplay;"Power"->Icons.Default.Bolt;"Motors & Actuators"->Icons.Default.Settings;"Diodes","LEDs"->Icons.Default.Lightbulb;else->Icons.Default.DeveloperBoard},null,tint=accent)
+                        }
+                        Column(Modifier.weight(1f).padding(start=11.dp)) {
+                            Text(part.name,color=foreground,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                            Text(part.details,color=muted,fontSize=10.sp)
+                            Text(part.category,color=accent,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
+                        }
+                        Icon(Icons.Default.ChevronRight,null,tint=muted)
+                    }
+                }
+            }
+            if(filtered.isEmpty()) item { Text("No matching component found.",color=muted,modifier=Modifier.padding(20.dp)) }
+        }
+    }
+    selected?.let { part ->
+        AlertDialog(onDismissRequest={selected=null},containerColor=surface,title={Text(part.name,color=foreground,fontWeight=FontWeight.Bold)},text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(part.category,color=accent,fontWeight=FontWeight.SemiBold)
+                Text(part.details,color=foreground)
+                Text("Supply / logic: ${part.voltage}",color=foreground)
+                Text("Always verify the exact variant and pinout using its manufacturer datasheet before wiring.",color=muted,fontSize=11.sp)
+            }
+        },confirmButton={TextButton(onClick={selected=null}){Text("CLOSE",color=accent)}})
+    }
 }
 
 @Composable
