@@ -59,7 +59,7 @@ internal fun PcbEditorScreen(
     var gridOn by remember { mutableStateOf(true) }
     val parts = remember { mutableStateListOf<BoardPart>() }
     val tracks = remember { mutableStateListOf<BoardTrack>() }
-    val tools = listOf("Select", "Place", "Track", "Via", "Zone")
+    val tools = listOf("Select", "Place", "Move", "Track", "Via", "Zone")
     val library = listOf("ESP32 DevKit", "ESP32-WROOM", "Arduino Uno R3", "Arduino Nano", "Raspberry Pi Pico", "STM32 Blue Pill", "ATmega328P", "NE555 Timer", "LM358 Op-Amp", "74HC595 Shift Register", "L298N Motor Driver", "Resistor", "Capacitor", "Electrolytic Capacitor", "LED", "Diode", "NPN Transistor", "PNP Transistor", "MOSFET", "Crystal", "Inductor", "Fuse", "Push Button", "Relay", "Buzzer", "LDR", "DHT11 Sensor", "HC-SR04 Ultrasonic", "OLED 0.96", "USB-C", "Header", "Battery", "GND", "VCC")
     val drcMessages = buildList<String> {
         if (parts.isEmpty()) add("No components placed. Add footprints before checking the board.")
@@ -154,6 +154,12 @@ internal fun PcbEditorScreen(
                                         val ref = prefix + nextNumber
                                         parts.add(BoardPart(selectedPart, p.x, p.y, ref))
                                         selectedRef = ref
+                                    }
+                                    "Move" -> {
+                                        val ref = selectedRef
+                                        val index = parts.indexOfFirst { it.ref == ref }
+                                        if (index >= 0) parts[index] = parts[index].copy(x = p.x, y = p.y)
+                                        else selectedRef = parts.minByOrNull { (it.x-p.x)*(it.x-p.x)+(it.y-p.y)*(it.y-p.y) }?.ref
                                     }
                                     "Track" -> {
                                         val old = lastPoint
