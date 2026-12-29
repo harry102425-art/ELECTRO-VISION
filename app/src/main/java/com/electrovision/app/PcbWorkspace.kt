@@ -79,6 +79,7 @@ internal fun PcbEditorScreen(
         Modifier.fillMaxSize().padding(padding).background(Color(0xFFF1F4F8)).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
+        if (!fullScreen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "Back to ELECTRO VISION", tint = Color(0xFF15243A))
@@ -122,6 +123,8 @@ internal fun PcbEditorScreen(
                     }
                 }
             }
+        }
+
         }
 
         Card(Modifier.fillMaxWidth().weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
@@ -206,6 +209,7 @@ internal fun PcbEditorScreen(
             }
         }
 
+        if (!fullScreen) {
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,7 +239,8 @@ internal fun PcbEditorScreen(
                 }
             }
         }
-        Text("DESIGN PREVIEW  •  Electrical netlist, DRC and Gerber fabrication export are not implemented yet.", color=Color(0xFF8792A2), fontSize=8.sp)
+        }
+        if (!fullScreen) Text("DESIGN PREVIEW  •  Electrical netlist, DRC and Gerber fabrication export are not implemented yet.", color=Color(0xFF8792A2), fontSize=8.sp)
     }
 
     if (showDrc) {
