@@ -59,6 +59,7 @@ internal fun PcbEditorScreen(
     var libraryQuery by remember { mutableStateOf("") }
     var showDrc by remember { mutableStateOf(false) }
     var gridOn by remember { mutableStateOf(true) }
+    var fullScreen by remember { mutableStateOf(false) }
     val parts = remember { mutableStateListOf<BoardPart>() }
     val tracks = remember { mutableStateListOf<BoardTrack>() }
     val tools = listOf("Select", "Place", "Move", "Track", "Via", "Zone")
@@ -76,7 +77,7 @@ internal fun PcbEditorScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(padding).background(Color(0xFFF1F4F8)).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.padding(padding)).background(Color(0xFFF1F4F8)).padding(if (fullScreen) 3.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         if (!fullScreen) {
