@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -407,6 +409,24 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDetailedFootpri
             drawRoundRect(Color(0xFF9BA5AA),Offset(x-w/2-10f,y-18f),Size(18f,36f),androidx.compose.ui.geometry.CornerRadius(3f))
             drawRoundRect(Color(0xFF141B20),Offset(x-w/2+20f,y-26f),Size(25f,28f),androidx.compose.ui.geometry.CornerRadius(2f))
         }
+        val topLabels = when {
+            name.contains("ESP32 DevKit") -> listOf("GND","G23","G22","TXD","RXD","G21","GND","G19","G18","G5","G17","G16","G4","G0","G2","G15","SD1","SD0","CLK")
+            name.contains("Arduino Uno") -> listOf("SCL","SDA","AREF","GND","13","12","11","10","9","8","7","6","5","4","3","2","TX1","RX0")
+            name.contains("Nano") -> listOf("D12","D11","D10","D9","D8","D7","D6","D5","D4","D3","D2","GND","RST","RX0","TX1")
+            name.contains("Pico") -> listOf("VBUS","VSYS","GND","3V3EN","3V3","VREF","GP28","AGND","GP27","GP26","RUN","GP22","GND","GP21","GP20","GP19","GP18","GND","GP17","GP16")
+            name.contains("NodeMCU") -> listOf("D0","D1","D2","D3","D4","3V3","GND","D5","D6","D7","D8","RX","TX","GND","3V3")
+            else -> emptyList()
+        }
+        val bottomLabels = when {
+            name.contains("ESP32 DevKit") -> listOf("3V3","EN","VP","VN","G34","G35","G32","G33","G25","G26","G27","G14","G12","GND","G13","SD2","SD3","CMD","5V")
+            name.contains("Arduino Uno") -> listOf("NC","IOREF","RST","3V3","5V","GND","GND","VIN","A0","A1","A2","A3","A4","A5")
+            name.contains("Nano") -> listOf("D13","3V3","REF","A0","A1","A2","A3","A4","A5","A6","A7","5V","RST","GND","VIN")
+            name.contains("Pico") -> listOf("GP0","GP1","GND","GP2","GP3","GP4","GP5","GND","GP6","GP7","GP8","GP9","GP10","GND","GP11","GP12","GP13","GND","GP14","GP15")
+            name.contains("NodeMCU") -> listOf("A0","RSV","RSV","SD3","SD2","SD1","CMD","SD0","CLK","GND","3V3","EN","RST","GND","VIN")
+            else -> emptyList()
+        }
+        topLabels.forEachIndexed { i, pin -> if(i<count) label(pin,x-w/2+12f+i*(w-24f)/(count-1),y-h/2+19f,4.2f) }
+        bottomLabels.forEachIndexed { i, pin -> if(i<count) label(pin,x-w/2+12f+i*(w-24f)/(count-1),y+h/2-16f,4.2f) }
         label(name.substringBefore(" ("),x,y+3f,8f)
     } else if(isDip) {
         val pins=when { name.contains("DIP-28") || name.contains("ATmega328P DIP")->28; name.contains("DIP-16")->16; name.contains("DIP-14")->14; else->8 }
