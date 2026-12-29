@@ -389,7 +389,8 @@ private fun ComponentLibraryScreen(padding:PaddingValues, accent:Color, surface:
         Spacer(Modifier.height(8.dp))
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             items(categories) { item ->
-                FilterChip(selected=category==item,onClick={category=item},label={Text(item,fontSize=10.sp)})
+                val count = if (item == "All") components.size else components.count { it.category == item }
+                FilterChip(selected=category==item,onClick={category=item},label={Text("$item · $count",fontSize=10.sp)})
             }
         }
         Spacer(Modifier.height(8.dp))
