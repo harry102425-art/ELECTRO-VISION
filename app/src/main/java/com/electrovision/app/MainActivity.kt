@@ -115,61 +115,68 @@ private fun PageHeader(title: String, subtitle: String, accent: Color, foregroun
 @Composable
 private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, foreground: Color, muted: Color, darkMode:Boolean, accentIndex:Int, onDarkChange:(Boolean)->Unit, onAccentChange:(Int)->Unit, onNavigate: (String)->Unit) {
     var showSettings by remember { mutableStateOf(false) }
-    var dark by remember { mutableStateOf(false) }
-    var chosen by remember { mutableIntStateOf(0) }
-    val prefsContext = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { prefsContext.getSharedPreferences("ev_preferences", Context.MODE_PRIVATE) }
-    dark = prefs.getBoolean("dark_mode", false)
-    chosen = prefs.getInt("accent", 0).coerceIn(0, AccentOptions.lastIndex)
-
-    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=20.dp), contentPadding=PaddingValues(top=24.dp,bottom=24.dp), verticalArrangement=Arrangement.spacedBy(18.dp)) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ev_preferences", Context.MODE_PRIVATE) }
+    val projectCount = prefs.getStringSet("projects", emptySet())?.size ?: 0
+    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=18.dp), contentPadding=PaddingValues(top=18.dp,bottom=24.dp), verticalArrangement=Arrangement.spacedBy(15.dp)) {
         item {
             Row(verticalAlignment=Alignment.CenterVertically, modifier=Modifier.fillMaxWidth()) {
-                Image(painter=painterResource(id=R.drawable.ic_electro_vision), contentDescription="ELECTRO VISION logo", modifier=Modifier.size(52.dp))
+                Image(painter=painterResource(id=R.drawable.ic_electro_vision), contentDescription="ELECTRO VISION logo", modifier=Modifier.size(48.dp))
                 Column(Modifier.weight(1f).padding(start=10.dp)) {
-                    Text("ELECTRO VISION", color=foreground, fontSize=17.sp, fontWeight=FontWeight.ExtraBold, letterSpacing=1.1.sp)
-                    Text("ENGINEERING STUDIO", color=muted, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+                    Text("ELECTRO VISION", color=foreground, fontSize=16.sp, fontWeight=FontWeight.ExtraBold, letterSpacing=1.sp)
+                    Text("YOUR ELECTRONICS WORKSPACE", color=muted, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.sp)
                 }
-                IconButton(onClick={showSettings=true}) { Icon(Icons.Default.Palette, "Appearance", tint=accent) }
+                IconButton(onClick={showSettings=true}) { Icon(Icons.Default.Tune, "Appearance settings", tint=accent) }
             }
         }
         item {
-            Card(shape=RoundedCornerShape(26.dp), colors=CardDefaults.cardColors(containerColor=surface), elevation=CardDefaults.cardElevation(2.dp), modifier=Modifier.fillMaxWidth()) {
+            Card(shape=RoundedCornerShape(25.dp), colors=CardDefaults.cardColors(containerColor=accent), modifier=Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Text("IDEA TO HARDWARE", color=accent, fontSize=11.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
-                    Text("Design. Build.\nBring it to life.", color=foreground, fontSize=28.sp, fontWeight=FontWeight.Bold, lineHeight=34.sp)
-                    Text("One workspace for your electronics projects.", color=muted, fontSize=13.sp)
-                    Button(onClick={onNavigate("Projects")}, colors=ButtonDefaults.buttonColors(containerColor=accent), shape=RoundedCornerShape(13.dp)) {
-                        Text("Open workspace"); Spacer(Modifier.width(6.dp)); Icon(Icons.Default.ArrowForward, null)
+                    Text("IDEA  •  DESIGN  •  BUILD", color=Color.White.copy(alpha=.82f), fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+                    Text("Turn your ideas\ninto real projects.", color=Color.White, fontSize=27.sp, fontWeight=FontWeight.ExtraBold, lineHeight=32.sp)
+                    Text("Plan circuits, explore components and get guided electronics help.", color=Color.White.copy(alpha=.88f), fontSize=12.sp, lineHeight=17.sp)
+                    Button(onClick={onNavigate("Projects")}, colors=ButtonDefaults.buttonColors(containerColor=Color.White, contentColor=accent), shape=RoundedCornerShape(12.dp)) {
+                        Text("Open my workspace", fontWeight=FontWeight.Bold); Spacer(Modifier.width(5.dp)); Icon(Icons.Default.ArrowForward,null)
                     }
                 }
             }
         }
-        item { Text("ENGINEERING TOOLS", color=muted, fontSize=11.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp) }
         item {
-            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                ToolCard(Icons.Default.DeveloperBoard, "PCB Design Studio", "Board canvas, layers and design tools", accent, surface, foreground, muted) { onNavigate("PCB") }
-                ToolCard(Icons.Default.Folder, "Project Manager", "Keep project files and ideas organised", accent, surface, foreground, muted) { onNavigate("Projects") }
-                ToolCard(Icons.Default.Memory, "Component Library", "Boards, sensors and electronic parts", accent, surface, foreground, muted) { onNavigate("Parts") }
-                ToolCard(Icons.Default.AutoAwesome, "Electronics AI", "Offline assistant — development planned", accent, surface, foreground, muted) { onNavigate("AI Lab") }
+            Row(horizontalArrangement=Arrangement.spacedBy(9.dp), modifier=Modifier.fillMaxWidth()) {
+                HomeStat("PROJECTS", projectCount.toString(), Icons.Default.Folder, accent, surface, foreground, muted, Modifier.weight(1f))
+                HomeStat("COMPONENTS", "28", Icons.Default.Memory, accent, surface, foreground, muted, Modifier.weight(1f))
+                HomeStat("AI MODE", "Offline", Icons.Default.AutoAwesome, accent, surface, foreground, muted, Modifier.weight(1f))
+            }
+        }
+        item { Text("QUICK ACCESS", color=muted, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp) }
+        item {
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                ToolCard(Icons.Default.AutoAwesome, "Electronics AI", "Ask about circuits, code and components", accent, surface, foreground, muted) { onNavigate("AI Lab") }
+                ToolCard(Icons.Default.Folder, "My Projects", "Create and organise your builds", accent, surface, foreground, muted) { onNavigate("Projects") }
+                ToolCard(Icons.Default.Memory, "Component Library", "Search boards, sensors, ICs and modules", accent, surface, foreground, muted) { onNavigate("Parts") }
+                ToolCard(Icons.Default.DeveloperBoard, "PCB Design Studio", "Paused for a fresh rebuild", accent, surface, foreground, muted) { onNavigate("PCB") }
             }
         }
         item {
-            Text("BUILD STATUS", color=muted, fontSize=11.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
-            Text("UI foundation and interactive PCB workspace preview are in progress. Full offline AI, electrical-rule checks and manufacturing export are future engineering tasks.", color=muted, fontSize=13.sp)
+            Card(colors=CardDefaults.cardColors(containerColor=surface), shape=RoundedCornerShape(17.dp), modifier=Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("WORKSPACE STATUS", color=accent, fontWeight=FontWeight.Bold, fontSize=10.sp, letterSpacing=1.sp)
+                    Text("Your project hub is ready. AI guidance and component references are available offline. PCB Studio is temporarily paused while its next version is planned.", color=muted, fontSize=11.sp, lineHeight=16.sp)
+                }
+            }
         }
     }
-    if (showSettings) {
-        AppearanceDialog(
-            darkMode=dark,
-            selectedAccent=chosen,
-            onDarkChange={ value -> onDarkChange(value); prefs.edit().putBoolean("dark_mode", value).apply() },
-            onAccentChange={ value -> onAccentChange(value); prefs.edit().putInt("accent", value).apply() },
-            onDismiss={showSettings=false},
-            accent=accent,
-            foreground=foreground,
-            surface=surface
-        )
+    if(showSettings) AppearanceDialog(darkMode=darkMode, selectedAccent=accentIndex, onDarkChange=onDarkChange, onAccentChange=onAccentChange, onDismiss={showSettings=false}, accent=accent, foreground=foreground, surface=surface)
+}
+
+@Composable
+private fun HomeStat(label:String, value:String, icon:androidx.compose.ui.graphics.vector.ImageVector, accent:Color, surface:Color, foreground:Color, muted:Color, modifier:Modifier=Modifier) {
+    Card(modifier=modifier, colors=CardDefaults.cardColors(containerColor=surface), shape=RoundedCornerShape(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Icon(icon,null,tint=accent,modifier=Modifier.size(18.dp))
+            Text(value,color=foreground,fontSize=16.sp,fontWeight=FontWeight.ExtraBold)
+            Text(label,color=muted,fontSize=8.sp,fontWeight=FontWeight.Bold,letterSpacing=.4.sp)
+        }
     }
 }
 
@@ -218,39 +225,61 @@ private fun ToolCard(icon: androidx.compose.ui.graphics.vector.ImageVector, titl
 
 @Composable
 private fun ProjectsScreen(padding:PaddingValues, accent:Color, surface:Color, foreground:Color, muted:Color) {
-    val projects = remember { mutableStateListOf<String>() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ev_preferences", Context.MODE_PRIVATE) }
+    val projects = remember { mutableStateListOf<String>().also { list -> list.addAll(prefs.getStringSet("projects", emptySet())?.toList()?.sorted() ?: emptyList()) } }
     var showDialog by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+    var query by remember { mutableStateOf("") }
+    fun persist() { prefs.edit().putStringSet("projects", projects.toSet()).apply() }
+    val filtered = projects.filter { it.contains(query, true) }
+    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=17.dp, vertical=14.dp)) {
         PageHeader("WORKSPACE", "My projects", accent, foreground)
+        Spacer(Modifier.height(6.dp))
+        Text("Your electronics ideas, organised in one place.", color=muted, fontSize=12.sp)
+        Spacer(Modifier.height(13.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=accent),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("PROJECT WORKSPACE",color=Color.White.copy(alpha=.8f),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+                    Text("${projects.size} saved projects",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+                }
+                Icon(Icons.Default.FolderSpecial,null,tint=Color.White,modifier=Modifier.size(34.dp))
+            }
+        }
         Spacer(Modifier.height(12.dp))
-        Text("Organise your ideas, designs and build notes.", color=muted, fontSize=13.sp)
-        Spacer(Modifier.height(18.dp))
-        Button(onClick={name="";showDialog=true}, modifier=Modifier.fillMaxWidth(), colors=ButtonDefaults.buttonColors(containerColor=accent)) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("CREATE PROJECT") }
-        Spacer(Modifier.height(18.dp))
-        if (projects.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment=Alignment.Center) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.FolderOpen,null,tint=accent,modifier=Modifier.size(52.dp))
-                    Text("Your project space is ready", color=foreground, fontWeight=FontWeight.SemiBold)
-                    Text("Create your first electronics project.", color=muted, fontSize=12.sp)
+        Button(onClick={name="";showDialog=true}, modifier=Modifier.fillMaxWidth(), colors=ButtonDefaults.buttonColors(containerColor=accent),shape=RoundedCornerShape(13.dp)) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("CREATE NEW PROJECT",fontWeight=FontWeight.Bold) }
+        if(projects.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search your projects…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(13.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        if(filtered.isEmpty()) {
+            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    Icon(if(projects.isEmpty()) Icons.Default.FolderOpen else Icons.Default.SearchOff,null,tint=accent,modifier=Modifier.size(48.dp))
+                    Text(if(projects.isEmpty()) "Start your first build" else "No matching projects",color=foreground,fontWeight=FontWeight.Bold)
+                    Text(if(projects.isEmpty()) "Create a project to keep its name saved here." else "Try another project name.",color=muted,fontSize=11.sp)
                 }
             }
         } else {
-            LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                items(projects) { project ->
-                    Card(colors=CardDefaults.cardColors(containerColor=surface)) {
-                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment=Alignment.CenterVertically) {
-                            Icon(Icons.Default.Memory,null,tint=accent)
-                            Text(project, color=foreground, modifier=Modifier.weight(1f).padding(start=12.dp))
-                            IconButton(onClick={projects.remove(project)}) { Icon(Icons.Default.DeleteOutline,null,tint=muted) }
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=18.dp)) {
+                items(filtered) { project ->
+                    Card(colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(start=13.dp,top=10.dp,bottom=10.dp,end=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Box(Modifier.size(39.dp).background(accent.copy(alpha=.12f),RoundedCornerShape(11.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Memory,null,tint=accent)}
+                            Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
+                                Text(project,color=foreground,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                                Text("Electronics project",color=muted,fontSize=10.sp)
+                            }
+                            IconButton(onClick={projects.remove(project);persist()}) { Icon(Icons.Default.DeleteOutline,"Delete project",tint=muted) }
                         }
                     }
                 }
             }
         }
     }
-    if(showDialog) AlertDialog(onDismissRequest={showDialog=false}, title={Text("New project")}, text={OutlinedTextField(value=name,onValueChange={name=it},label={Text("Project name")},singleLine=true)}, confirmButton={TextButton(onClick={if(name.isNotBlank()) projects.add(name.trim());showDialog=false}){Text("CREATE")}}, dismissButton={TextButton(onClick={showDialog=false}){Text("CANCEL")}})
+    if(showDialog) AlertDialog(onDismissRequest={showDialog=false},containerColor=surface,title={Text("Create project",color=foreground)},text={OutlinedTextField(value=name,onValueChange={name=it},label={Text("Project name")},singleLine=true)},confirmButton={TextButton(onClick={if(name.isNotBlank() && !projects.any{it.equals(name.trim(),true)}) { projects.add(name.trim()); persist() };showDialog=false}){Text("CREATE",color=accent)}},dismissButton={TextButton(onClick={showDialog=false}){Text("CANCEL")}})
 }
 
 @Composable
