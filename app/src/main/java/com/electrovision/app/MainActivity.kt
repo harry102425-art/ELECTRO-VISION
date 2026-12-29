@@ -339,64 +339,107 @@ private fun PcbScreen(padding:PaddingValues, accent:Color, surface:Color, foregr
 }
 
 
-private data class LibraryComponent(val name:String, val category:String, val details:String, val voltage:String)
+private data class LibraryComponent(
+    val name:String, val category:String, val details:String, val voltage:String,
+    val packageType:String, val pins:String, val useCase:String, val caution:String, val maker:String
+)
+
+private val componentCatalog = listOf(
+    LibraryComponent("Arduino Uno R3","Microcontrollers","ATmega328P • 16 MHz • 32 KB flash","5V logic","DIP-28 / SMD","14 digital (6 PWM), 6 analog","Learning, control and prototyping","GPIO current is limited; use drivers for motors and relays.","Arduino"),
+    LibraryComponent("Arduino Nano","Microcontrollers","ATmega328P • compact board","5V logic","Nano module","14 digital (6 PWM), 8 analog","Compact embedded projects","Check Nano clone USB/bootloader variant.","Arduino"),
+    LibraryComponent("Arduino Mega 2560","Microcontrollers","ATmega2560 • 16 MHz • large I/O count","5V logic","Mega board","54 digital (15 PWM), 16 analog","Robotics and multi-sensor systems","Check board dimensions and current budget.","Arduino"),
+    LibraryComponent("ESP32 DevKit V1","Microcontrollers","Wi-Fi + Bluetooth • dual-core MCU","3.3V GPIO","38-pin DevKit (variant-dependent)","GPIO varies by module; ADC and touch pins","IoT, wireless control and sensors","Never apply 5V to GPIO; pin mapping varies by board.","Espressif / board vendor"),
+    LibraryComponent("ESP32-C3 SuperMini","Microcontrollers","RISC-V • Wi-Fi + BLE 5","3.3V GPIO","Compact module","GPIO count varies by revision","Small IoT devices","Confirm USB and pinout revision before wiring.","Espressif / board vendor"),
+    LibraryComponent("ESP8266 NodeMCU","Microcontrollers","Wi-Fi development board","3.3V GPIO","NodeMCU board","Usable GPIO depends on boot pins","Wi-Fi sensors and automation","GPIO is not 5V tolerant; boot-strapping pins matter.","Espressif / board vendor"),
+    LibraryComponent("Raspberry Pi Pico","Microcontrollers","RP2040 dual-core MCU • 264 KB SRAM","3.3V GPIO","40-pin board","26 multifunction GPIO","USB, control and sensor projects","GPIO is not 5V tolerant; board has no built-in Wi-Fi.","Raspberry Pi"),
+    LibraryComponent("Raspberry Pi Pico W","Microcontrollers","RP2040 with wireless connectivity","3.3V GPIO","40-pin board","26 multifunction GPIO","Wireless embedded projects","Check wireless library and pin requirements.","Raspberry Pi"),
+    LibraryComponent("STM32 Blue Pill","Microcontrollers","STM32F103C8 • ARM Cortex-M3","3.3V GPIO","48-pin board","GPIO mapping varies by board","Real-time control and learning ARM","Clone boards and bootloader details vary; verify markings.","STMicroelectronics"),
+    LibraryComponent("ATtiny85","Microcontrollers","8-bit AVR microcontroller","2.7–5.5V (variant-dependent)","DIP-8 / SOIC-8","5 usable I/O (reset pin configurable)","Tiny low-power controllers","Check clock, fuse and programming setup.","Microchip"),
+    LibraryComponent("DHT11","Sensors","Digital temperature and humidity sensor","3–5V (module-dependent)","4-pin sensor / module","VCC, DATA, NC, GND","Basic room monitoring","Slow response and limited accuracy; check pull-up requirement.","Various"),
+    LibraryComponent("DHT22 / AM2302","Sensors","Digital temperature and humidity sensor","3.3–5V (variant-dependent)","4-pin sensor / module","VCC, DATA, NC, GND","Weather and environment monitoring","Observe timing and pull-up requirements.","Various"),
+    LibraryComponent("BME280","Sensors","Temperature, humidity and pressure","1.8–3.6V sensor (module varies)","LGA / breakout","I²C or SPI","Weather station and altitude estimates","Bare sensor is not 5V tolerant; breakout specs differ.","Bosch"),
+    LibraryComponent("BMP280","Sensors","Barometric pressure and temperature","1.8–3.6V sensor (module varies)","LGA / breakout","I²C or SPI","Pressure and altitude projects","Humidity is not measured; check breakout level shifting.","Bosch"),
+    LibraryComponent("MPU6050","Sensors","3-axis accelerometer + 3-axis gyroscope","3.3V sensor (module varies)","QFN / breakout","I²C: SDA, SCL","Motion, tilt and balancing","Module regulator/level shifting varies; calibrate sensor.","TDK InvenSense"),
+    LibraryComponent("HC-SR04","Sensors","Ultrasonic distance module","5V","4-pin module","VCC, TRIG, ECHO, GND","Distance measurement","Echo output is typically 5V; level-shift for 3.3V GPIO.","Various"),
+    LibraryComponent("PIR HC-SR501","Sensors","Passive infrared motion detector","5V module supply (commonly)","3-pin module","VCC, OUT, GND","Motion-triggered lighting","Warm-up and sensitivity/time settings affect output.","Various"),
+    LibraryComponent("LDR GL5528","Sensors","Light-dependent resistor","Passive","Radial 5 mm","2 terminals","Light sensing with voltage divider","Resistance varies widely; calibrate for ambient light.","Various"),
+    LibraryComponent("DS18B20","Sensors","1-Wire digital temperature sensor","3–5.5V","TO-92 / waterproof probe","DQ, VDD, GND","Temperature probes","Use correct pull-up; waterproof probe wiring colours vary.","Analog Devices / Maxim"),
+    LibraryComponent("MQ-2 Gas Sensor","Sensors","Combustible gas / smoke sensor module","5V heater supply","Sensor + module","VCC, AO, DO, GND","Gas trend experiments","Needs warm-up and calibration; not a certified safety alarm.","Various"),
+    LibraryComponent("OLED SSD1306 0.96","Displays","128×64 monochrome OLED","3.3–5V module (check)","4-pin I²C module","VCC, GND, SDA, SCL","Compact status display","Address and supply compatibility vary by breakout.","Various"),
+    LibraryComponent("LCD 16×2 I²C","Displays","16 columns × 2 rows character LCD","5V module (common)","I²C backpack","VCC, GND, SDA, SCL","Text output and menus","I²C backpack may pull lines to 5V; level-shift if needed.","Various"),
+    LibraryComponent("TFT ILI9341","Displays","2.4-inch 240×320 colour display controller","3.3V logic","SPI display module","SPI + control pins","Graphics and touch interfaces","Many modules need 3.3V logic; confirm touch controller separately.","Various"),
+    LibraryComponent("TM1637 4-digit","Displays","4-digit 7-segment display driver","3.3–5V module (check)","4-pin module","VCC, GND, DIO, CLK","Clocks and numeric readouts","Check module supply and brightness limits.","Titan Micro / various"),
+    LibraryComponent("NE555","ICs","Timer / oscillator IC","4.5–16V (classic bipolar)","DIP-8 / SOIC-8","8 pins","Astable, monostable and pulse circuits","CMOS 555 variants have different limits and pin behaviour.","Texas Instruments / various"),
+    LibraryComponent("LM358","ICs","Dual operational amplifier","3–32V single supply (variant-specific)","DIP-8 / SOIC-8","2 op-amps, 8 pins","Amplifiers and signal conditioning","Input/output are not rail-to-rail on classic LM358.","Texas Instruments / various"),
+    LibraryComponent("LM393","ICs","Dual voltage comparator","2–36V (variant-specific)","DIP-8 / SOIC-8","2 comparators","Threshold and sensor circuits","Open-collector outputs require pull-up resistors.","Texas Instruments / various"),
+    LibraryComponent("74HC595","ICs","8-bit serial-in parallel-out shift register","2–6V","DIP-16 / SOIC-16","SER, SRCLK, RCLK, QA–QH","Expand digital outputs","Output current is limited; use transistor drivers for loads.","Nexperia / TI"),
+    LibraryComponent("CD4017","ICs","Decade counter / divider","3–18V (family-dependent)","DIP-16 / SOIC-16","Clock, reset, 10 outputs","LED chasers and counters","Check exact CD4017 family voltage limits.","Texas Instruments / various"),
+    LibraryComponent("L293D","Drivers","Dual H-bridge motor driver IC","Logic 5V; motor supply varies","DIP-16","2 motor channels","Small DC motors and robotics","Voltage drop and thermal limits reduce usable motor power.","STMicroelectronics"),
+    LibraryComponent("L298N Module","Drivers","Dual H-bridge motor driver module","Module-dependent","Heatsink module","IN1–IN4, ENA/ENB, motor outputs","DC motor direction control","High voltage drop and heat; verify board regulator jumper.","STMicroelectronics / module vendor"),
+    LibraryComponent("TB6612FNG","Drivers","Dual MOSFET H-bridge driver","2.7–5.5V logic; motor supply per datasheet","SSOP / breakout","AIN/BIN, PWMA/B, STBY","Efficient small motor control","Check peak/stall current and thermal limits.","Toshiba"),
+    LibraryComponent("A4988","Drivers","Bipolar stepper motor driver","Logic 3–5.5V; motor supply 8–35V","Stepper driver module","STEP, DIR, ENABLE, VMOT","3D printer and CNC stepper control","Set current limit; heatsinking and VMOT capacitor matter.","Allegro"),
+    LibraryComponent("AMS1117-3.3","Power","3.3V linear regulator","Input/output and thermal limits are variant-specific","SOT-223 / module","IN, GND, OUT","Low-cost 3.3V rail","Thermal dissipation can be high; check dropout and genuine part.","Various"),
+    LibraryComponent("7805","Power","5V linear regulator","Input typically above 7V; check exact part","TO-220","IN, GND, OUT","Regulated 5V supply","Use heatsink when power dissipation requires it.","Various"),
+    LibraryComponent("LM2596 Buck Module","Power","Adjustable step-down DC-DC converter","Input/output range depends on module","Module","IN+, IN−, OUT+, OUT−","Efficient DC power conversion","Set and measure output before connecting electronics.","Texas Instruments / module vendor"),
+    LibraryComponent("TP4056 Charger Module","Power","Single-cell Li-ion charging controller board","5V input; 1-cell Li-ion","Module with/without protection","IN+/−, B+/−, OUT+/− (variant)","Charging one Li-ion cell","Not for multi-cell packs; protection version differs; battery safety critical.","Various"),
+    LibraryComponent("BC547","Transistors","NPN general-purpose BJT","Check exact datasheet","TO-92","E, B, C (orientation varies)","Small signal switching/amplification","Pin order differs among manufacturers; verify datasheet.","Various"),
+    LibraryComponent("2N2222","Transistors","NPN switching transistor","Check exact datasheet","TO-92 / metal can","E, B, C (variant-dependent)","Relay and small load driver","Use base resistor; check package pinout and current limits.","Various"),
+    LibraryComponent("IRLZ44N","Transistors","N-channel logic-level power MOSFET","VDS 55V (check manufacturer)","TO-220","G, D, S (front view datasheet)","Low-side switching","Logic-level does not mean every gate voltage/current is suitable; heatsink as needed.","Infineon / various"),
+    LibraryComponent("2N7000","Transistors","N-channel small-signal MOSFET","Check exact datasheet","TO-92","G, D, S (verify maker)","Low-current logic switching","Not a high-current motor MOSFET.","Various"),
+    LibraryComponent("1N4007","Diodes","General-purpose rectifier diode","1000V repetitive reverse rating (family)","DO-41","Anode, cathode (band)","Rectification and flyback (slow switching)","Observe polarity and surge/current limits.","Various"),
+    LibraryComponent("1N4148","Diodes","Fast small-signal switching diode","Check exact datasheet","DO-35 / SMD","Anode, cathode (band)","Signal and logic protection","Not intended for high-current power rectification.","Various"),
+    LibraryComponent("SS14 Schottky","Diodes","Schottky rectifier diode","40V reverse rating (family)","SMA","Anode, cathode (band)","Low-voltage power paths","Check forward current and thermal limits.","Various"),
+    LibraryComponent("LED 5mm Red","LEDs","Indicator LED • forward voltage/current vary","Typically ~1.8–2.2V","5 mm through-hole","Anode (+), cathode (−)","Status indicators","Always use a current-limiting resistor or suitable driver.","Various"),
+    LibraryComponent("WS2812B","LEDs","Addressable RGB LED","5V supply; data logic variant-dependent","5050 SMD / strip","5V, GND, DIN, DOUT","Pixel lighting","Use common ground; level shifter and bulk capacitor may be needed.","Worldsemi"),
+    LibraryComponent("Resistor 220Ω","Passives","Through-hole fixed resistor","Passive","Axial","2 terminals","LED current limiting","Choose resistance and power rating from circuit calculation.","Various"),
+    LibraryComponent("Resistor 1kΩ","Passives","Through-hole fixed resistor","Passive","Axial","2 terminals","Pull-up, bias and signal limiting","Confirm tolerance and power rating.","Various"),
+    LibraryComponent("Resistor 10kΩ","Passives","Through-hole fixed resistor","Passive","Axial","2 terminals","Pull-up/down and dividers","Check divider loading and tolerance.","Various"),
+    LibraryComponent("Capacitor 100nF","Passives","Ceramic bypass / decoupling capacitor","Voltage rating varies","Radial / SMD","Non-polarized","IC supply decoupling","Place close to IC supply pins; verify dielectric and voltage rating.","Various"),
+    LibraryComponent("Electrolytic 100µF","Passives","Polarized bulk capacitor","Voltage rating varies","Radial can","Positive and negative","Supply smoothing and bulk storage","Observe polarity; voltage rating and ripple current matter.","Various"),
+    LibraryComponent("Potentiometer 10kΩ","Passives","Three-terminal adjustable resistor","Passive","Panel / PCB mount","End, wiper, end","Adjustable voltage divider","Wiper failure can open the circuit; wire safely.","Various"),
+    LibraryComponent("SG90 Servo","Motors & Actuators","Micro positional servo","Typically 4.8–6V","Micro servo","V+, GND, signal","Robotics and mechanisms","Use a suitable supply; don't power servo from MCU GPIO.","TowerPro / compatible"),
+    LibraryComponent("28BYJ-48 + ULN2003","Motors & Actuators","5-wire geared stepper + driver board","Motor commonly 5V; board varies","Stepper + driver","IN1–IN4, VCC, GND","Small positioning projects","Verify motor voltage and driver board variant.","Various"),
+    LibraryComponent("HC-05 Bluetooth","Modules","Bluetooth Classic serial module","Module supply often 5V; UART logic 3.3V","Breakout module","VCC, GND, TXD, RXD, KEY, STATE","Wireless serial link","RX logic is often 3.3V; use divider/level shifting from 5V TX.","Various"),
+    LibraryComponent("Relay Module 5V","Modules","Electromechanical relay board","5V coil module (variant-dependent)","1-channel module","VCC, GND, IN, COM, NO, NC","Switching isolated loads","Mains voltage is hazardous; use rated enclosure and qualified practices.","Various"),
+    LibraryComponent("MicroSD SPI Module","Modules","SPI microSD card interface","3.3V card; module varies","Breakout","CS, SCK, MOSI, MISO, VCC, GND","Data logging","Confirm onboard level shifter/regulator and card voltage.","Various")
+)
 
 @Composable
 private fun ComponentLibraryScreen(padding:PaddingValues, accent:Color, surface:Color, foreground:Color, muted:Color) {
-    val components = remember {
-        listOf(
-            LibraryComponent("Arduino Uno R3","Microcontrollers","ATmega328P • 14 digital I/O • 6 analog inputs","5V logic"),
-            LibraryComponent("Arduino Nano","Microcontrollers","ATmega328P • compact development board","5V logic"),
-            LibraryComponent("ESP32 DevKit V1","Microcontrollers","Wi-Fi + Bluetooth • dual-core MCU","3.3V GPIO"),
-            LibraryComponent("ESP8266 NodeMCU","Microcontrollers","Wi-Fi development board","3.3V GPIO"),
-            LibraryComponent("Raspberry Pi Pico","Microcontrollers","RP2040 dual-core MCU • 26 GPIO","3.3V GPIO"),
-            LibraryComponent("STM32 Blue Pill","Microcontrollers","STM32F103C8 • ARM Cortex-M3","3.3V GPIO"),
-            LibraryComponent("DHT11","Sensors","Temperature and humidity sensor","3–5V"),
-            LibraryComponent("HC-SR04","Sensors","Ultrasonic distance sensor","5V"),
-            LibraryComponent("MPU6050","Sensors","6-axis accelerometer + gyroscope","3.3V–5V module"),
-            LibraryComponent("PIR HC-SR501","Sensors","Passive infrared motion sensor","5V"),
-            LibraryComponent("LDR","Sensors","Light-dependent resistor","Passive"),
-            LibraryComponent("OLED SSD1306","Displays","0.96-inch I2C display • 128×64","3.3V–5V module"),
-            LibraryComponent("LCD 16×2 I2C","Displays","16-character × 2-line display","5V module"),
-            LibraryComponent("WS2812B","LEDs","Addressable RGB LED","5V"),
-            LibraryComponent("NE555","ICs","Timer IC • DIP-8","Check datasheet"),
-            LibraryComponent("LM358","ICs","Dual operational amplifier","3–32V"),
-            LibraryComponent("74HC595","ICs","8-bit serial-in parallel-out shift register","2–6V"),
-            LibraryComponent("L298N","Drivers","Dual H-bridge motor driver module","Module supply varies"),
-            LibraryComponent("AMS1117-3.3","Power","3.3V linear regulator","Check thermal limits"),
-            LibraryComponent("7805","Power","5V linear regulator • TO-220","Check thermal limits"),
-            LibraryComponent("BC547","Transistors","NPN general-purpose transistor","Check datasheet"),
-            LibraryComponent("IRLZ44N","Transistors","N-channel logic-level MOSFET","Check gate limits"),
-            LibraryComponent("1N4007","Diodes","General-purpose rectifier diode","1000V reverse rating"),
-            LibraryComponent("1N4148","Diodes","Small-signal switching diode","Check datasheet"),
-            LibraryComponent("Resistor 1kΩ","Passives","Through-hole resistor • verify power rating","Passive"),
-            LibraryComponent("Capacitor 100nF","Passives","Ceramic decoupling capacitor","Check voltage rating"),
-            LibraryComponent("SG90 Servo","Motors & Actuators","Micro servo motor","Typically 4.8–6V"),
-            LibraryComponent("HC-05","Modules","Bluetooth serial module","Module-dependent")
-        )
-    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ev_preferences", Context.MODE_PRIVATE) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf(prefs.getStringSet("component_favorites", emptySet())?.toSet() ?: emptySet()) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
     var selected by remember { mutableStateOf<LibraryComponent?>(null) }
-    val categories = listOf("All","Microcontrollers","Sensors","Displays","ICs","Drivers","Power","Transistors","Diodes","Passives","LEDs","Motors & Actuators","Modules")
-    val filtered = components.filter { (category=="All" || it.category==category) && (query.isBlank() || it.name.contains(query,true) || it.details.contains(query,true) || it.category.contains(query,true)) }
+    val categories = listOf("All") + componentCatalog.map { it.category }.distinct()
+    val filtered = componentCatalog.filter {
+        (category=="All" || it.category==category) &&
+        (!favoritesOnly || favorites.contains(it.name)) &&
+        (query.isBlank() || listOf(it.name,it.details,it.category,it.voltage,it.packageType,it.pins,it.useCase,it.maker).any { field -> field.contains(query,true) })
+    }
     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp, vertical=12.dp)) {
-        PageHeader("PARTS DATABASE","Component library",accent,foreground)
+        PageHeader("PARTS DATABASE", "Component library", accent, foreground)
         Spacer(Modifier.height(5.dp))
-        Text("${components.size} reference components • Search by name or category",color=muted,fontSize=11.sp)
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search ESP32, sensor, resistor…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(query.isNotEmpty()) IconButton(onClick={query=""}){Icon(Icons.Default.Close,"Clear")} else null},shape=RoundedCornerShape(14.dp))
-        Spacer(Modifier.height(8.dp))
+        Text("${componentCatalog.size} component records • specs, package, pins and safe-use notes",color=muted,fontSize=11.sp)
+        Spacer(Modifier.height(9.dp))
+        OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search ESP32, 3.3V, I2C, package…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(query.isNotEmpty()) IconButton(onClick={query=""}){Icon(Icons.Default.Close,"Clear")} else null},shape=RoundedCornerShape(14.dp))
+        Spacer(Modifier.height(7.dp))
+        Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected=favoritesOnly,onClick={favoritesOnly=!favoritesOnly},label={Text("★ Saved parts")})
+            Text("${filtered.size} of ${componentCatalog.size} results",color=muted,fontSize=10.sp)
+        }
+        Spacer(Modifier.height(5.dp))
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             items(categories) { item ->
-                val count = if (item == "All") components.size else components.count { it.category == item }
+                val count = if (item=="All") componentCatalog.size else componentCatalog.count { it.category==item }
                 FilterChip(selected=category==item,onClick={category=item},label={Text("$item · $count",fontSize=10.sp)})
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("${filtered.size} results",color=muted,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=18.dp)) {
-            items(filtered) { part ->
+            items(filtered, key={it.name}) { part ->
                 Card(onClick={selected=part},colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.size(38.dp).background(accent.copy(alpha=.12f),RoundedCornerShape(11.dp)),contentAlignment=Alignment.Center) {
@@ -404,25 +447,45 @@ private fun ComponentLibraryScreen(padding:PaddingValues, accent:Color, surface:
                         }
                         Column(Modifier.weight(1f).padding(start=11.dp)) {
                             Text(part.name,color=foreground,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                            Text(part.details,color=muted,fontSize=10.sp)
-                            Text(part.category,color=accent,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
+                            Text(part.details,color=muted,fontSize=10.sp,maxLines=2)
+                            Text("${part.category}  •  ${part.voltage}",color=accent,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
                         }
-                        Icon(Icons.Default.ChevronRight,null,tint=muted)
+                        Icon(if(favorites.contains(part.name)) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,null,tint=if(favorites.contains(part.name)) accent else muted)
                     }
                 }
             }
-            if(filtered.isEmpty()) item { Text("No matching component found.",color=muted,modifier=Modifier.padding(20.dp)) }
+            if(filtered.isEmpty()) item { Text("No matching component. Search clear karo ya category change karo.",color=muted,modifier=Modifier.padding(20.dp)) }
         }
     }
     selected?.let { part ->
+        val saved = favorites.contains(part.name)
         AlertDialog(onDismissRequest={selected=null},containerColor=surface,title={Text(part.name,color=foreground,fontWeight=FontWeight.Bold)},text={
-            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.heightIn(max=390.dp)) {
                 Text(part.category,color=accent,fontWeight=FontWeight.SemiBold)
-                Text(part.details,color=foreground)
-                Text("Supply / logic: ${part.voltage}",color=foreground)
-                Text("Always verify the exact variant and pinout using its manufacturer datasheet before wiring.",color=muted,fontSize=11.sp)
+                Text(part.details,color=foreground,fontSize=13.sp)
+                HorizontalDivider()
+                Text("SUPPLY / LOGIC",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(part.voltage,color=foreground,fontSize=12.sp)
+                Text("PACKAGE",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(part.packageType,color=foreground,fontSize=12.sp)
+                Text("PINS / INTERFACE",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(part.pins,color=foreground,fontSize=12.sp)
+                Text("COMMON USE",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(part.useCase,color=foreground,fontSize=12.sp)
+                Text("MAKER / FAMILY",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(part.maker,color=foreground,fontSize=12.sp)
+                Surface(color=Color(0xFFFFF3D9),shape=RoundedCornerShape(9.dp)) {
+                    Text("SAFETY NOTE: ${part.caution}",color=Color(0xFF79520A),fontSize=11.sp,modifier=Modifier.padding(9.dp))
+                }
+                Text("Reference data only. Confirm exact part marking, revision and manufacturer datasheet before wiring or powering.",color=muted,fontSize=10.sp)
             }
-        },confirmButton={TextButton(onClick={selected=null}){Text("CLOSE",color=accent)}})
+        },confirmButton={
+            TextButton(onClick={
+                val next=if(saved) favorites-part.name else favorites+part.name
+                favorites=next
+                prefs.edit().putStringSet("component_favorites",next).apply()
+            }) { Text(if(saved) "REMOVE SAVED" else "SAVE COMPONENT",color=accent) }
+        },dismissButton={TextButton(onClick={selected=null}){Text("CLOSE")}})
     }
 }
 
