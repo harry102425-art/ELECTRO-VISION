@@ -11,6 +11,9 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ElectricalServices
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,10 +26,7 @@ import androidx.compose.ui.unit.sp
 private data class AssistantMessage(val fromUser: Boolean, val text: String)
 private data class AssistantReply(val text: String, val suggestions: List<String>)
 
-/**
- * Conversational offline electronics helper. Responses are rule-based and run locally;
- * this is not presented as a generative language model.
- */
+/** Local rule-based electronics helper; it is not a generative AI model. */
 @Composable
 internal fun OfflineAssistantScreen(
     padding: PaddingValues,
@@ -36,21 +36,13 @@ internal fun OfflineAssistantScreen(
     muted: Color
 ) {
     val messages = remember {
-        mutableStateListOf(
-            AssistantMessage(
-                false,
-                "Namaste! 👋 Main tumhara ELECTRO VISION electronics assistant hoon. " +
-                    "Tum apna idea, circuit problem ya PCB design batao. Main step-by-step guide karunga, " +
-                    "zaroori questions poochunga aur next improvements suggest karunga.\n\n" +
-                    "Abhi main offline rule-based knowledge use karta hoon, isliye complex projects mein " +
-                    "exact board, voltage aur component details share karna."
-            )
-        )
+        mutableStateListOf(AssistantMessage(false,
+            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\n\n" +
+            "Circuit, microcontroller, components aur beginner code ke baare mein poochho. " +
+            "Best guidance ke liye board model, supply voltage aur project goal bhi bata dena."))
     }
     var draft by remember { mutableStateOf("") }
-    var suggestions by remember {
-        mutableStateOf(listOf("LED blink circuit banao", "ESP32 project ideas", "PCB design check"))
-    }
+    var suggestions by remember { mutableStateOf(listOf("ESP32 project ideas", "LED blink circuit", "Ohm's law samjhao")) }
 
     fun sendQuestion(question: String) {
         val clean = question.trim()
@@ -62,102 +54,77 @@ internal fun OfflineAssistantScreen(
         draft = ""
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(42.dp).background(accent.copy(alpha = .13f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = accent) }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("ELECTRO VISION AI", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                Text("Your electronics assistant", color = foreground, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("Friendly guidance • Offline mode", color = muted, fontSize = 10.sp)
+    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp, vertical=12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(45.dp).background(accent.copy(alpha=.13f), RoundedCornerShape(14.dp)), contentAlignment=Alignment.Center) {
+                Icon(Icons.Default.AutoAwesome, null, tint=accent, modifier=Modifier.size(25.dp))
             }
-            IconButton(onClick = {
+            Column(Modifier.weight(1f).padding(start=10.dp)) {
+                Text("ELECTRO VISION AI", color=accent, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.2.sp)
+                Text("Electronics assistant", color=foreground, fontSize=20.sp, fontWeight=FontWeight.ExtraBold)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.size(6.dp).background(Color(0xFF16A36A), CircleShape))
+                    Text("  Offline knowledge base", color=muted, fontSize=10.sp)
+                }
+            }
+            IconButton(onClick={
                 messages.clear()
-                messages.add(AssistantMessage(false, "Chat clear ho gayi. 😊 Batao, aaj kya build karna hai?"))
-                suggestions = listOf("New project idea", "LED circuit", "PCB help")
-            }) { Icon(Icons.Default.DeleteOutline, "Clear chat", tint = muted) }
+                messages.add(AssistantMessage(false, "Chat reset ho gayi. 😊 Aaj kya banana hai?"))
+                suggestions = listOf("New project idea", "Arduino help", "ESP32 help")
+            }) { Icon(Icons.Default.DeleteOutline, "Clear chat", tint=muted) }
         }
-        Spacer(Modifier.height(12.dp))
-
-        Surface(color = accent.copy(alpha = .08f), shape = RoundedCornerShape(12.dp)) {
-            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Lightbulb, null, tint = accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.height(10.dp))
+        Surface(color=accent.copy(alpha=.09f), shape=RoundedCornerShape(13.dp)) {
+            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment=Alignment.CenterVertically) {
+                Icon(Icons.Default.Lightbulb, null, tint=accent, modifier=Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Tip: apna goal + board model + supply voltage bataoge to suggestions zyada useful honge.", color = foreground, fontSize = 11.sp, lineHeight = 15.sp)
+                Text("Quick start: apna project, board aur voltage share karo.", color=foreground, fontSize=11.sp, lineHeight=15.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            contentPadding = PaddingValues(vertical = 6.dp)
-        ) {
-            items(messages) { message ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
-                ) {
-                    Surface(
-                        color = if (message.fromUser) accent.copy(alpha = .14f) else surface,
-                        shape = RoundedCornerShape(
-                            topStart = 17.dp, topEnd = 17.dp,
-                            bottomStart = if (message.fromUser) 17.dp else 5.dp,
-                            bottomEnd = if (message.fromUser) 5.dp else 17.dp
-                        ),
-                        tonalElevation = if (message.fromUser) 0.dp else 1.dp,
-                        modifier = Modifier.widthIn(max = 320.dp)
-                    ) {
-                        Text(
-                            message.text,
-                            color = foreground,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp)
-                        )
+        Text("START WITH A TOPIC", color=muted, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.1.sp)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(7.dp), modifier=Modifier.fillMaxWidth()) {
+            listOf(Triple(Icons.Default.Memory,"Boards","ESP32 project ideas"),Triple(Icons.Default.ElectricalServices,"Circuits","LED blink circuit"),Triple(Icons.Default.Code,"Code","Arduino blink code do")).forEach { item ->
+                Card(onClick={sendQuestion(item.third)},colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(12.dp),modifier=Modifier.weight(1f)) {
+                    Column(Modifier.fillMaxWidth().padding(9.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Icon(item.first,null,tint=accent,modifier=Modifier.size(20.dp))
+                        Text(item.second,color=foreground,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     }
                 }
             }
         }
-
-        Text("SUGGESTED NEXT STEPS", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Spacer(Modifier.height(5.dp))
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(suggestions) { prompt ->
-                AssistChip(
-                    onClick = { sendQuestion(prompt) },
-                    label = { Text(prompt, fontSize = 10.sp) },
-                    colors = AssistChipDefaults.assistChipColors(labelColor = foreground)
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-
-        Surface(color = surface, shape = RoundedCornerShape(17.dp), tonalElevation = 2.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 5.dp)) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text("Mujhe apna project batao…", fontSize = 12.sp) },
-                    maxLines = 3,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
-                    )
-                )
-                IconButton(onClick = { sendQuestion(draft) }, enabled = draft.isNotBlank()) {
-                    Icon(Icons.Default.Send, contentDescription = "Send", tint = if (draft.isNotBlank()) accent else muted)
+        Spacer(Modifier.height(9.dp))
+        LazyColumn(modifier=Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=5.dp)) {
+            items(messages) { message ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=if(message.fromUser) Arrangement.End else Arrangement.Start) {
+                    Surface(
+                        color=if(message.fromUser) accent.copy(alpha=.15f) else surface,
+                        shape=RoundedCornerShape(topStart=16.dp,topEnd=16.dp,bottomStart=if(message.fromUser)16.dp else 4.dp,bottomEnd=if(message.fromUser)4.dp else 16.dp),
+                        tonalElevation=if(message.fromUser)0.dp else 1.dp,
+                        modifier=Modifier.widthIn(max=320.dp)
+                    ) {
+                        Text(message.text,color=foreground,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(horizontal=12.dp,vertical=10.dp))
+                    }
                 }
             }
         }
+        Text("SUGGESTED PROMPTS",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
         Spacer(Modifier.height(4.dp))
-        Text("Offline assistant • Electrical ratings ko hardware par test karne se pehle verify karo.", color = muted, fontSize = 9.sp)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            items(suggestions) { prompt ->
+                AssistChip(onClick={sendQuestion(prompt)},label={Text(prompt,fontSize=10.sp)},colors=AssistChipDefaults.assistChipColors(labelColor=foreground))
+            }
+        }
+        Spacer(Modifier.height(7.dp))
+        Surface(color=surface,shape=RoundedCornerShape(16.dp),tonalElevation=2.dp) {
+            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(start=8.dp,end=4.dp)) {
+                OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Ask about your electronics project…",fontSize=11.sp)},maxLines=3,colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Color.Transparent,unfocusedBorderColor=Color.Transparent))
+                IconButton(onClick={sendQuestion(draft)},enabled=draft.isNotBlank()) { Icon(Icons.Default.Send,"Send",tint=if(draft.isNotBlank())accent else muted) }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("Offline rule-based guidance • Verify ratings and wiring before powering hardware.",color=muted,fontSize=9.sp)
     }
 }
 
