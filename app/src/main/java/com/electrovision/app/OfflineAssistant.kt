@@ -283,8 +283,6 @@ private fun buildRequirementAwareProjectReply(question: String, history: List<As
 private fun answerElectronicsQuestion(question: String, history: List<AssistantMessage> = emptyList()): AssistantReply {
     val q = question.lowercase()
     if (listOf("suggest", "idea", "project", "kya bana", "recommend", "banana hai", "build a").any { it in q }) return buildRequirementAwareProjectReply(question, history)
-
-    val q = question.lowercase()
     return when {
         listOf("hello", "hi", "namaste", "hey", "kaise ho", "how are you").any { it in q } ->
             AssistantReply(
