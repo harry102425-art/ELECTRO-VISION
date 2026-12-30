@@ -82,7 +82,7 @@ internal fun OfflineAssistantScreen(
     var voiceMenu by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(context) {
-        val engine = TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) engine.language = Locale("en", "IN") }
+        val engine = TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) tts?.language = Locale("en", "IN") }
         tts = engine
         onDispose { engine.stop(); engine.shutdown(); tts = null }
     }
@@ -94,12 +94,6 @@ internal fun OfflineAssistantScreen(
         if (match != null) engine.voice = match
         engine.setSpeechRate(0.95f)
         engine.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, "ev-assistant-reply")
-    }
-    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) sendQuestion(spoken)
-        }
     }
     var suggestions by remember { mutableStateOf(listOf("ESP32 project ideas", "LED blink circuit", "Ohm's law samjhao")) }
 
@@ -113,6 +107,13 @@ internal fun OfflineAssistantScreen(
         saveConversation(messages)
         suggestions = reply.suggestions
         draft = ""
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) sendQuestion(spoken)
+        }
     }
 
     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp, vertical=12.dp)) {
