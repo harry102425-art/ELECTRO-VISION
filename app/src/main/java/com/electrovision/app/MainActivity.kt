@@ -1,6 +1,7 @@
 package com.electrovision.app
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -228,58 +229,107 @@ private fun ProjectsScreen(padding:PaddingValues, accent:Color, surface:Color, f
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("ev_preferences", Context.MODE_PRIVATE) }
     val projects = remember { mutableStateListOf<String>().also { list -> list.addAll(prefs.getStringSet("projects", emptySet())?.toList()?.sorted() ?: emptyList()) } }
-    var showDialog by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
+    var showCreate by remember { mutableStateOf(false) }
+    var createName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var renameTarget by remember { mutableStateOf<String?>(null) }
+    var renameName by remember { mutableStateOf("") }
+    var deleteTarget by remember { mutableStateOf<String?>(null) }
     fun persist() { prefs.edit().putStringSet("projects", projects.toSet()).apply() }
-    val filtered = projects.filter { it.contains(query, true) }
+    val filtered = projects.filter { it.contains(query, true) }.sortedBy { it.lowercase() }
     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=17.dp, vertical=14.dp)) {
         PageHeader("WORKSPACE", "My projects", accent, foreground)
-        Spacer(Modifier.height(6.dp))
-        Text("Your electronics ideas, organised in one place.", color=muted, fontSize=12.sp)
+        Spacer(Modifier.height(5.dp))
+        Text("Create, organise and share your electronics builds.", color=muted, fontSize=12.sp)
         Spacer(Modifier.height(13.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=accent),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("PROJECT WORKSPACE",color=Color.White.copy(alpha=.8f),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
-                    Text("${projects.size} saved projects",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+        Card(colors=CardDefaults.cardColors(containerColor=accent),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text("YOUR BUILD WORKSPACE",color=Color.White.copy(alpha=.82f),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                    Text("\${projects.size} saved projects",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                    Text("Ideas organised. Ready to build.",color=Color.White.copy(alpha=.86f),fontSize=11.sp)
                 }
-                Icon(Icons.Default.FolderSpecial,null,tint=Color.White,modifier=Modifier.size(34.dp))
+                Box(Modifier.size(48.dp).background(Color.White.copy(alpha=.16f),CircleShape),contentAlignment=Alignment.Center) {
+                    Icon(Icons.Default.FolderSpecial,null,tint=Color.White,modifier=Modifier.size(27.dp))
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick={name="";showDialog=true}, modifier=Modifier.fillMaxWidth(), colors=ButtonDefaults.buttonColors(containerColor=accent),shape=RoundedCornerShape(13.dp)) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("CREATE NEW PROJECT",fontWeight=FontWeight.Bold) }
-        if(projects.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search your projects…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(13.dp))
+        Button(onClick={createName="";showCreate=true}, modifier=Modifier.fillMaxWidth().height(50.dp), colors=ButtonDefaults.buttonColors(containerColor=accent),shape=RoundedCornerShape(14.dp)) {
+            Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("CREATE NEW PROJECT",fontWeight=FontWeight.Bold)
         }
-        Spacer(Modifier.height(12.dp))
+        if(projects.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search projects…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(query.isNotEmpty()) IconButton(onClick={query=""}){Icon(Icons.Default.Close,"Clear search")} else null},shape=RoundedCornerShape(14.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("YOUR PROJECTS",color=muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                Spacer(Modifier.weight(1f))
+                Text("\${filtered.size} shown",color=muted,fontSize=10.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         if(filtered.isEmpty()) {
-            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                    Icon(if(projects.isEmpty()) Icons.Default.FolderOpen else Icons.Default.SearchOff,null,tint=accent,modifier=Modifier.size(48.dp))
-                    Text(if(projects.isEmpty()) "Start your first build" else "No matching projects",color=foreground,fontWeight=FontWeight.Bold)
-                    Text(if(projects.isEmpty()) "Create a project to keep its name saved here." else "Try another project name.",color=muted,fontSize=11.sp)
+            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(68.dp).background(accent.copy(alpha=.10f),CircleShape),contentAlignment=Alignment.Center) {
+                        Icon(if(projects.isEmpty()) Icons.Default.FolderOpen else Icons.Default.SearchOff,null,tint=accent,modifier=Modifier.size(34.dp))
+                    }
+                    Text(if(projects.isEmpty()) "Start your first build" else "No matching projects",color=foreground,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                    Text(if(projects.isEmpty()) "Create a project to keep it in your workspace." else "Try a different project name.",color=muted,fontSize=11.sp)
                 }
             }
         } else {
-            LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=18.dp)) {
-                items(filtered) { project ->
-                    Card(colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(start=13.dp,top=10.dp,bottom=10.dp,end=5.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Box(Modifier.size(39.dp).background(accent.copy(alpha=.12f),RoundedCornerShape(11.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Memory,null,tint=accent)}
-                            Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
+            LazyColumn(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=18.dp)) {
+                items(filtered, key={it}) { project ->
+                    Card(colors=CardDefaults.cardColors(containerColor=surface),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(start=13.dp,top=12.dp,bottom=12.dp,end=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).background(accent.copy(alpha=.12f),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Memory,null,tint=accent)}
+                            Column(Modifier.weight(1f).padding(horizontal=11.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                                 Text(project,color=foreground,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                                Text("Electronics project",color=muted,fontSize=10.sp)
+                                Text("ELECTRO VISION project",color=muted,fontSize=10.sp)
                             }
-                            IconButton(onClick={projects.remove(project);persist()}) { Icon(Icons.Default.DeleteOutline,"Delete project",tint=muted) }
+                            Box {
+                                IconButton(onClick={menuFor=project}) { Icon(Icons.Default.MoreVert,"Project options",tint=muted) }
+                                DropdownMenu(expanded=menuFor==project,onDismissRequest={menuFor=null}) {
+                                    DropdownMenuItem(text={Text("Rename")},leadingIcon={Icon(Icons.Default.Edit,null)},onClick={renameName=project;renameTarget=project;menuFor=null})
+                                    DropdownMenuItem(text={Text("Share summary")},leadingIcon={Icon(Icons.Default.Share,null)},onClick={
+                                        menuFor=null
+                                        val send=Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_SUBJECT,"ELECTRO VISION • $project"); putExtra(Intent.EXTRA_TEXT,"Project: $project\nCreated in ELECTRO VISION\nUse the app's Projects workspace to organise your electronics build.") }
+                                        context.startActivity(Intent.createChooser(send,"Share project"))
+                                    })
+                                    DropdownMenuItem(text={Text("Delete",color=Color(0xFFCF4545))},leadingIcon={Icon(Icons.Default.DeleteOutline,null,tint=Color(0xFFCF4545))},onClick={deleteTarget=project;menuFor=null})
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-    if(showDialog) AlertDialog(onDismissRequest={showDialog=false},containerColor=surface,title={Text("Create project",color=foreground)},text={OutlinedTextField(value=name,onValueChange={name=it},label={Text("Project name")},singleLine=true)},confirmButton={TextButton(onClick={if(name.isNotBlank() && !projects.any{it.equals(name.trim(),true)}) { projects.add(name.trim()); persist() };showDialog=false}){Text("CREATE",color=accent)}},dismissButton={TextButton(onClick={showDialog=false}){Text("CANCEL")}})
+    if(showCreate) AlertDialog(onDismissRequest={showCreate=false},containerColor=surface,title={Text("Create project",color=foreground,fontWeight=FontWeight.Bold)},text={
+        OutlinedTextField(value=createName,onValueChange={createName=it},label={Text("Project name")},singleLine=true,shape=RoundedCornerShape(12.dp))
+    },confirmButton={TextButton(onClick={
+        val clean=createName.trim()
+        if(clean.isNotEmpty() && !projects.any{it.equals(clean,true)}) { projects.add(clean);persist();showCreate=false }
+    },enabled=createName.isNotBlank() && !projects.any{it.equals(createName.trim(),true)}){Text("CREATE",color=accent)}},dismissButton={TextButton(onClick={showCreate=false}){Text("CANCEL")}})
+    renameTarget?.let { old ->
+        AlertDialog(onDismissRequest={renameTarget=null},containerColor=surface,title={Text("Rename project",color=foreground,fontWeight=FontWeight.Bold)},text={
+            OutlinedTextField(value=renameName,onValueChange={renameName=it},label={Text("New project name")},singleLine=true,shape=RoundedCornerShape(12.dp))
+        },confirmButton={TextButton(onClick={
+            val clean=renameName.trim()
+            if(clean.isNotEmpty() && !projects.any{it!=old && it.equals(clean,true)}) {
+                val index=projects.indexOf(old)
+                if(index>=0) projects[index]=clean
+                persist()
+                renameTarget=null
+            }
+        },enabled=renameName.isNotBlank() && !projects.any{it!=old && it.equals(renameName.trim(),true)}){Text("SAVE",color=accent)}},dismissButton={TextButton(onClick={renameTarget=null}){Text("CANCEL")}})
+    }
+    deleteTarget?.let { target ->
+        AlertDialog(onDismissRequest={deleteTarget=null},containerColor=surface,title={Text("Delete project?",color=foreground,fontWeight=FontWeight.Bold)},text={Text("“$target” will be removed from this project list. This cannot be undone.",color=muted)},confirmButton={TextButton(onClick={projects.remove(target);persist();deleteTarget=null}){Text("DELETE",color=Color(0xFFCF4545))}},dismissButton={TextButton(onClick={deleteTarget=null}){Text("KEEP")}})
+    }
 }
 
 @Composable
