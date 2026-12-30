@@ -82,6 +82,8 @@ internal fun OfflineAssistantScreen(
     }
     var draft by remember { mutableStateOf("") }
     var selectedVoice by remember { mutableStateOf(prefs.getString("voice_gender", "Female") ?: "Female") }
+    var selectedLanguage by remember { mutableStateOf(prefs.getString("assistant_language", "hi") ?: "hi") }
+    var languageMenu by remember { mutableStateOf(false) }
     var voiceConversation by remember { mutableStateOf(false) }
     var voiceReady by remember { mutableStateOf(false) }
     var availableVoices by remember { mutableStateOf<List<Voice>>(emptyList()) }
@@ -91,8 +93,8 @@ internal fun OfflineAssistantScreen(
         val engine = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val current = tts
-                current?.language = Locale("en", "IN")
-                availableVoices = current?.voices?.filter { it.locale.language in listOf("en", "hi") } ?: emptyList()
+                current?.language = Locale(selectedLanguage, "IN")
+                availableVoices = current?.voices?.filter { it.locale.language in listOf("en", "hi", "pa") } ?: emptyList()
                 voiceReady = current != null
             }
         }
@@ -101,11 +103,12 @@ internal fun OfflineAssistantScreen(
     }
     fun speak(text: String) {
         val engine = tts ?: return
-        val voices = availableVoices.ifEmpty { engine.voices?.toList() ?: emptyList() }
+        val voices = (availableVoices.ifEmpty { engine.voices?.toList() ?: emptyList() }).filter { it.locale.language == selectedLanguage }
+        engine.language = Locale(selectedLanguage, "IN")
         val genderTokens = if (selectedVoice == "Female") listOf("female", "woman", "sfg", "slt", "fem") else listOf("male", "man", "tpf", "m1", "masc")
         val preferred = voices.filter { voice -> genderTokens.any { voice.name.lowercase().contains(it) } }
             .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.latency })
-        val alternate = voices.filter { it.locale.language == "en" && it.name != preferred.firstOrNull()?.name }
+        val alternate = voices.filter { it.locale.language == selectedLanguage && it.name != preferred.firstOrNull()?.name }
             .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.latency })
         val chosen = preferred.firstOrNull() ?: alternate.firstOrNull()
         if (chosen != null) engine.voice = chosen
@@ -218,7 +221,7 @@ internal fun OfflineAssistantScreen(
                 IconButton(onClick={
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (selectedLanguage) { "pa" -> "pa-IN"; "en" -> "en-IN"; else -> "hi-IN" })
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Apna electronics project bolo")
                     }
                     runCatching { speechLauncher.launch(intent) }
@@ -229,7 +232,15 @@ internal fun OfflineAssistantScreen(
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             FilterChip(selected=voiceConversation,onClick={voiceConversation=!voiceConversation},label={Text(if(voiceConversation) "Voice replies ON" else "Voice replies OFF",fontSize=10.sp)})
-            Text(if(voiceReady) "Tap Listen on any reply, or enable voice replies." else "Loading installed speech voices…",color=muted,fontSize=9.sp)
+            Box {
+                TextButton(onClick={languageMenu=true},contentPadding=PaddingValues(horizontal=5.dp,vertical=0.dp)) { Text(when(selectedLanguage) { "pa" -> "ਪੰਜਾਬੀ"; "en" -> "English"; else -> "हिन्दी" },color=accent,fontSize=10.sp) }
+                DropdownMenu(expanded=languageMenu,onDismissRequest={languageMenu=false}) {
+                    DropdownMenuItem(text={Text("हिन्दी")},onClick={selectedLanguage="hi";prefs.edit().putString("assistant_language","hi").apply();languageMenu=false})
+                    DropdownMenuItem(text={Text("English")},onClick={selectedLanguage="en";prefs.edit().putString("assistant_language","en").apply();languageMenu=false})
+                    DropdownMenuItem(text={Text("ਪੰਜਾਬੀ")},onClick={selectedLanguage="pa";prefs.edit().putString("assistant_language","pa").apply();languageMenu=false})
+                }
+            }
+            Text(if(voiceReady) "Tap Listen or enable voice replies." else "Loading speech voices…",color=muted,fontSize=9.sp)
         }
     }
 }
