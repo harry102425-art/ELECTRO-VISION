@@ -61,7 +61,7 @@ internal fun OfflineAssistantScreen(
             }
         }
         if (restored.isEmpty()) restored.add(AssistantMessage(false,
-            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\\n\\n" +
+            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\n\n" +
             "Circuit, microcontroller, components aur beginner code ke baare mein poochho. " +
             "Best guidance ke liye board model, supply voltage aur project goal bhi bata dena."))
         restored
