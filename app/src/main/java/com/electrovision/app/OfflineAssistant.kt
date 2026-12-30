@@ -1,5 +1,8 @@
 package com.electrovision.app
 
+import android.content.Context
+import org.json.JSONArray
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +19,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ElectricalServices
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,11 +39,36 @@ internal fun OfflineAssistantScreen(
     foreground: Color,
     muted: Color
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ev_assistant", Context.MODE_PRIVATE) }
+    fun saveConversation(items: List<AssistantMessage>) {
+        val data = JSONArray()
+        items.takeLast(80).forEach { item ->
+            data.put(org.json.JSONObject().put("user", item.fromUser).put("text", item.text))
+        }
+        prefs.edit().putString("messages", data.toString()).apply()
+    }
     val messages = remember {
-        mutableStateListOf(AssistantMessage(false,
-            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\n\n" +
+        val restored = mutableStateListOf<AssistantMessage>()
+        val raw = prefs.getString("messages", null)
+        if (!raw.isNullOrBlank()) {
+            runCatching {
+                val data = JSONArray(raw)
+                for (index in 0 until data.length()) {
+                    val item = data.getJSONObject(index)
+                    restored.add(AssistantMessage(item.optBoolean("user"), item.optString("text")))
+                }
+            }
+        }
+        if (restored.isEmpty()) restored.add(AssistantMessage(false,
+            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\\n\\n" +
             "Circuit, microcontroller, components aur beginner code ke baare mein poochho. " +
             "Best guidance ke liye board model, supply voltage aur project goal bhi bata dena."))
+        restored
+    }
+    val chatListState = rememberLazyListState()
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
     var draft by remember { mutableStateOf("") }
     var suggestions by remember { mutableStateOf(listOf("ESP32 project ideas", "LED blink circuit", "Ohm's law samjhao")) }
@@ -50,6 +79,7 @@ internal fun OfflineAssistantScreen(
         messages.add(AssistantMessage(true, clean))
         val reply = answerElectronicsQuestion(clean)
         messages.add(AssistantMessage(false, reply.text))
+        saveConversation(messages)
         suggestions = reply.suggestions
         draft = ""
     }
@@ -70,6 +100,7 @@ internal fun OfflineAssistantScreen(
             IconButton(onClick={
                 messages.clear()
                 messages.add(AssistantMessage(false, "Chat reset ho gayi. 😊 Aaj kya banana hai?"))
+                saveConversation(messages)
                 suggestions = listOf("New project idea", "Arduino help", "ESP32 help")
             }) { Icon(Icons.Default.DeleteOutline, "Clear chat", tint=muted) }
         }
@@ -95,7 +126,7 @@ internal fun OfflineAssistantScreen(
             }
         }
         Spacer(Modifier.height(9.dp))
-        LazyColumn(modifier=Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=5.dp)) {
+        LazyColumn(state=chatListState,modifier=Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=5.dp)) {
             items(messages) { message ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=if(message.fromUser) Arrangement.End else Arrangement.Start) {
                     Surface(
