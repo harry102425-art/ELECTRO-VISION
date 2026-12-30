@@ -1,6 +1,13 @@
 package com.electrovision.app
 
 import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import java.util.Locale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
 
 import androidx.compose.foundation.background
@@ -71,6 +78,29 @@ internal fun OfflineAssistantScreen(
         if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
     var draft by remember { mutableStateOf("") }
+    var selectedVoice by remember { mutableStateOf("Female") }
+    var voiceMenu by remember { mutableStateOf(false) }
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) engine.language = Locale("en", "IN") }
+        tts = engine
+        onDispose { engine.stop(); engine.shutdown(); tts = null }
+    }
+    fun speak(text: String) {
+        val engine = tts ?: return
+        val voices = engine.voices ?: emptySet<Voice>()
+        val wanted = if (selectedVoice == "Female") listOf("female", "woman") else listOf("male", "man")
+        val match = voices.firstOrNull { voice -> wanted.any { voice.name.lowercase().contains(it) } && voice.locale.language in listOf("en", "hi") }
+        if (match != null) engine.voice = match
+        engine.setSpeechRate(0.95f)
+        engine.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, "ev-assistant-reply")
+    }
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) sendQuestion(spoken)
+        }
+    }
     var suggestions by remember { mutableStateOf(listOf("ESP32 project ideas", "LED blink circuit", "Ohm's law samjhao")) }
 
     fun sendQuestion(question: String) {
@@ -79,6 +109,7 @@ internal fun OfflineAssistantScreen(
         messages.add(AssistantMessage(true, clean))
         val reply = answerElectronicsQuestion(clean)
         messages.add(AssistantMessage(false, reply.text))
+        speak(reply.text)
         saveConversation(messages)
         suggestions = reply.suggestions
         draft = ""
@@ -96,6 +127,11 @@ internal fun OfflineAssistantScreen(
                     Box(Modifier.size(6.dp).background(Color(0xFF16A36A), CircleShape))
                     Text("  Offline knowledge base", color=muted, fontSize=10.sp)
                 }
+            }
+            TextButton(onClick={ voiceMenu = true }) { Text(selectedVoice, color=accent, fontSize=11.sp) }
+            DropdownMenu(expanded=voiceMenu,onDismissRequest={voiceMenu=false}) {
+                DropdownMenuItem(text={Text("Female voice")},onClick={selectedVoice="Female";voiceMenu=false})
+                DropdownMenuItem(text={Text("Male voice")},onClick={selectedVoice="Male";voiceMenu=false})
             }
             IconButton(onClick={
                 messages.clear()
@@ -151,11 +187,19 @@ internal fun OfflineAssistantScreen(
         Surface(color=surface,shape=RoundedCornerShape(16.dp),tonalElevation=2.dp) {
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(start=8.dp,end=4.dp)) {
                 OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Ask about your electronics project…",fontSize=11.sp)},maxLines=3,colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Color.Transparent,unfocusedBorderColor=Color.Transparent))
+                IconButton(onClick={
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Apna electronics project bolo")
+                    }
+                    runCatching { speechLauncher.launch(intent) }
+                }) { Icon(Icons.Default.AutoAwesome,"Voice input",tint=accent) }
                 IconButton(onClick={sendQuestion(draft)},enabled=draft.isNotBlank()) { Icon(Icons.Default.Send,"Send",tint=if(draft.isNotBlank())accent else muted) }
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text("Offline rule-based guidance • Verify ratings and wiring before powering hardware.",color=muted,fontSize=9.sp)
+        Text("Voice: " + selectedVoice + " • Device TTS voices vary by installed language pack. Verify wiring before powering.",color=muted,fontSize=9.sp)
     }
 }
 
