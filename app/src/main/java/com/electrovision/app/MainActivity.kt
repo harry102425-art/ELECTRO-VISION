@@ -144,7 +144,7 @@ private fun HomeScreen(padding: PaddingValues, accent: Color, surface: Color, fo
         item {
             Row(horizontalArrangement=Arrangement.spacedBy(9.dp), modifier=Modifier.fillMaxWidth()) {
                 HomeStat("PROJECTS", projectCount.toString(), Icons.Default.Folder, accent, surface, foreground, muted, Modifier.weight(1f))
-                HomeStat("COMPONENTS", "28", Icons.Default.Memory, accent, surface, foreground, muted, Modifier.weight(1f))
+                HomeStat("COMPONENTS", componentCatalog.size.toString(), Icons.Default.Memory, accent, surface, foreground, muted, Modifier.weight(1f))
                 HomeStat("AI MODE", "Offline", Icons.Default.AutoAwesome, accent, surface, foreground, muted, Modifier.weight(1f))
             }
         }
@@ -480,11 +480,18 @@ private fun ComponentLibraryScreen(padding:PaddingValues, accent:Color, surface:
                 Text("Reference data only. Confirm exact part marking, revision and manufacturer datasheet before wiring or powering.",color=muted,fontSize=10.sp)
             }
         },confirmButton={
-            TextButton(onClick={
-                val next=if(saved) favorites-part.name else favorites+part.name
-                favorites=next
-                prefs.edit().putStringSet("component_favorites",next).apply()
-            }) { Text(if(saved) "REMOVE SAVED" else "SAVE COMPONENT",color=accent) }
+            Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
+                TextButton(onClick={
+                    val details = "${part.name}\nCategory: ${part.category}\nDetails: ${part.details}\nSupply / logic: ${part.voltage}\nPackage: ${part.packageType}\nPins / interface: ${part.pins}\nUse: ${part.useCase}\nMaker / family: ${part.maker}\nSafety note: ${part.caution}"
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(part.name, details))
+                }) { Icon(Icons.Default.ContentCopy,null); Text("COPY",color=accent) }
+                TextButton(onClick={
+                    val next=if(saved) favorites-part.name else favorites+part.name
+                    favorites=next
+                    prefs.edit().putStringSet("component_favorites",next).apply()
+                }) { Text(if(saved) "REMOVE SAVED" else "SAVE",color=accent) }
+            }
         },dismissButton={TextButton(onClick={selected=null}){Text("CLOSE")}})
     }
 }
