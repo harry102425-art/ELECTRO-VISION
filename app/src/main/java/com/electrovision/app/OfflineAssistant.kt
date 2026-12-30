@@ -119,9 +119,9 @@ internal fun OfflineAssistantScreen(
         val clean = question.trim()
         if (clean.isEmpty()) return
         messages.add(AssistantMessage(true, clean))
-        val reply = answerElectronicsQuestion(clean)
+        val reply = answerElectronicsQuestion(clean, messages.toList())
         messages.add(AssistantMessage(false, reply.text))
-        speak(reply.text)
+        if (voiceConversation) speak(reply.text)
         saveConversation(messages)
         suggestions = reply.suggestions
         draft = ""
@@ -234,7 +234,56 @@ internal fun OfflineAssistantScreen(
     }
 }
 
-private fun answerElectronicsQuestion(question: String): AssistantReply {
+
+/** Requirement-first offline planner; deterministic, not a generative model. */
+private fun buildRequirementAwareProjectReply(question: String, history: List<AssistantMessage>): AssistantReply {
+    val context = (history.filter { it.fromUser }.map { it.text } + question).joinToString(" ").lowercase()
+    val board = when {
+        "esp32" in context -> "ESP32"
+        "arduino uno" in context || "uno" in context -> "Arduino Uno"
+        "arduino nano" in context || "nano" in context -> "Arduino Nano"
+        "arduino" in context -> "Arduino (exact model pending)"
+        "raspberry pi" in context -> "Raspberry Pi"
+        else -> null
+    }
+    val goal = when {
+        listOf("home automation", "smart home", "automation").any { it in context } -> "home automation"
+        listOf("robot", "obstacle", "line follower").any { it in context } -> "robotics"
+        listOf("solar", "energy", "power monitor", "battery").any { it in context } -> "power monitoring"
+        listOf("sensor", "temperature", "humidity", "weather").any { it in context } -> "sensor monitoring"
+        listOf("security", "alarm", "door").any { it in context } -> "security"
+        else -> null
+    }
+    val hasPartsInfo = listOf("components", "parts", "mere paas", "available", "nahi hain").any { it in context }
+    val hasBudget = context.contains("₹") || context.contains("rs ") || context.contains("rupees")
+    val nextQuestion = when {
+        goal == null -> "Project ka main goal kya hai—robotics, home automation, sensor monitoring, security, ya kuch aur?"
+        board == null -> "Tumhare paas kaunsa controller hai—ESP32, Arduino Uno/Nano, Raspberry Pi, ya abhi koi board nahi?"
+        !hasPartsInfo -> "Tumhare paas kaun-se components available hain? List nahi pata to 'components nahi hain' likh do."
+        !hasBudget -> "Approximate budget kitna rakhna hai (₹ mein)?"
+        else -> null
+    }
+    if (nextQuestion != null) {
+        val summary = "Ab tak samjha: " + (goal ?: "goal pending") + " • " + (board ?: "board pending")
+        return AssistantReply("Main random ideas nahi dunga—requirements match karke suggest karunga.\n\n$summary\n\n$nextQuestion",
+            listOf("Beginner project", "ESP32 hai", "Arduino Nano hai", "Components nahi hain"))
+    }
+    val project = when (goal) {
+        "home automation" -> if (board == "ESP32") "Wi-Fi based 2-channel home automation controller" else "Low-voltage automatic room-light controller"
+        "robotics" -> "Obstacle-avoiding robot with adjustable speed"
+        "power monitoring" -> "DC voltage, current and power monitor"
+        "sensor monitoring" -> "Temperature and humidity monitor with live display"
+        "security" -> "Door-open alert and local security alarm"
+        else -> "Modular electronics project matched to your board and parts"
+    }
+    return AssistantReply("Recommended project: $project\nController: $board\n\nMain next step mein exact component list, pin-to-pin wiring, circuit diagram aur board-specific code banaunga. Voltage/current ratings aur exact pinout verify kiye bina circuit power nahi karna.\n\nNote: yeh first offline requirement planner hai; downloaded generative AI model abhi integrate nahi hua hai.",
+        listOf("Generate component list", "Create wiring diagram", "Write project code", "Change project idea"))
+}
+
+private fun answerElectronicsQuestion(question: String, history: List<AssistantMessage> = emptyList()): AssistantReply {
+    val q = question.lowercase()
+    if (listOf("suggest", "idea", "project", "kya bana", "recommend", "banana hai", "build a").any { it in q }) return buildRequirementAwareProjectReply(question, history)
+
     val q = question.lowercase()
     return when {
         listOf("hello", "hi", "namaste", "hey", "kaise ho", "how are you").any { it in q } ->
