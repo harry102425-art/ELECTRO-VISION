@@ -88,7 +88,14 @@ internal fun OfflineAssistantScreen(
     var voiceMenu by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(context) {
-        val engine = TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) tts?.language = Locale("en", "IN") }
+        val engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val current = tts
+                current?.language = Locale("en", "IN")
+                availableVoices = current?.voices?.filter { it.locale.language in listOf("en", "hi") } ?: emptyList()
+                voiceReady = current != null
+            }
+        }
         tts = engine
         onDispose { engine.stop(); engine.shutdown(); tts = null }
     }
