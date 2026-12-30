@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ElectricalServices
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -78,7 +81,10 @@ internal fun OfflineAssistantScreen(
         if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
     var draft by remember { mutableStateOf("") }
-    var selectedVoice by remember { mutableStateOf("Female") }
+    var selectedVoice by remember { mutableStateOf(prefs.getString("voice_gender", "Female") ?: "Female") }
+    var voiceConversation by remember { mutableStateOf(false) }
+    var voiceReady by remember { mutableStateOf(false) }
+    var availableVoices by remember { mutableStateOf<List<Voice>>(emptyList()) }
     var voiceMenu by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(context) {
@@ -88,16 +94,21 @@ internal fun OfflineAssistantScreen(
     }
     fun speak(text: String) {
         val engine = tts ?: return
-        val voices = engine.voices ?: emptySet<Voice>()
-        val wanted = if (selectedVoice == "Female") listOf("female", "woman") else listOf("male", "man")
-        val match = voices.firstOrNull { voice -> wanted.any { voice.name.lowercase().contains(it) } && voice.locale.language in listOf("en", "hi") }
-        if (match != null) engine.voice = match
-        engine.setSpeechRate(0.95f)
+        val voices = availableVoices.ifEmpty { engine.voices?.toList() ?: emptyList() }
+        val genderTokens = if (selectedVoice == "Female") listOf("female", "woman", "sfg", "slt", "fem") else listOf("male", "man", "tpf", "m1", "masc")
+        val preferred = voices.filter { voice -> genderTokens.any { voice.name.lowercase().contains(it) } }
+            .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.latency })
+        val alternate = voices.filter { it.locale.language == "en" && it.name != preferred.firstOrNull()?.name }
+            .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.latency })
+        val chosen = preferred.firstOrNull() ?: alternate.firstOrNull()
+        if (chosen != null) engine.voice = chosen
+        engine.setSpeechRate(0.88f)
+        engine.setPitch(if (selectedVoice == "Female") 1.08f else 0.88f)
         engine.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, "ev-assistant-reply")
     }
     var suggestions by remember { mutableStateOf(listOf("ESP32 project ideas", "LED blink circuit", "Ohm's law samjhao")) }
 
-    fun sendQuestion(question: String) {
+    fun sendQuestion(question: String, fromVoice: Boolean = false) {
         val clean = question.trim()
         if (clean.isEmpty()) return
         messages.add(AssistantMessage(true, clean))
@@ -112,7 +123,7 @@ internal fun OfflineAssistantScreen(
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) sendQuestion(spoken)
+            if (!spoken.isNullOrBlank()) sendQuestion(spoken, fromVoice = true)
         }
     }
 
@@ -126,10 +137,10 @@ internal fun OfflineAssistantScreen(
                 Text("Electronics assistant", color=foreground, fontSize=20.sp, fontWeight=FontWeight.ExtraBold)
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).background(Color(0xFF16A36A), CircleShape))
-                    Text("  Offline knowledge base", color=muted, fontSize=10.sp)
+                    Text("  Electronics assistant • ${if (voiceReady) "Voice ready" else "Loading voice"}", color=muted, fontSize=10.sp)
                 }
             }
-            TextButton(onClick={ voiceMenu = true }) { Text(selectedVoice, color=accent, fontSize=11.sp) }
+            TextButton(onClick={ voiceMenu = true }) { Text(if(selectedVoice == "Female") "♀ Female" else "♂ Male", color=accent, fontSize=11.sp) }
             DropdownMenu(expanded=voiceMenu,onDismissRequest={voiceMenu=false}) {
                 DropdownMenuItem(text={Text("Female voice")},onClick={selectedVoice="Female";voiceMenu=false})
                 DropdownMenuItem(text={Text("Male voice")},onClick={selectedVoice="Male";voiceMenu=false})
@@ -172,7 +183,7 @@ internal fun OfflineAssistantScreen(
                         tonalElevation=if(message.fromUser)0.dp else 1.dp,
                         modifier=Modifier.widthIn(max=320.dp)
                     ) {
-                        Text(message.text,color=foreground,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(horizontal=12.dp,vertical=10.dp))
+                        Column(Modifier.padding(horizontal=12.dp,vertical=9.dp)) {\n                            Text(message.text,color=foreground,fontSize=12.sp,lineHeight=18.sp)\n                            if (!message.fromUser) {\n                                TextButton(onClick={speak(message.text)},contentPadding=PaddingValues(horizontal=0.dp,vertical=0.dp)) {\n                                    Icon(Icons.Default.VolumeUp,null,tint=accent,modifier=Modifier.size(15.dp))\n                                    Spacer(Modifier.width(4.dp))\n                                    Text("Listen",color=accent,fontSize=10.sp)\n                                }\n                            }\n                        }
                     }
                 }
             }
@@ -195,12 +206,12 @@ internal fun OfflineAssistantScreen(
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Apna electronics project bolo")
                     }
                     runCatching { speechLauncher.launch(intent) }
-                }) { Icon(Icons.Default.AutoAwesome,"Voice input",tint=accent) }
+                }) { Icon(Icons.Default.Mic,"Voice input",tint=accent) }
                 IconButton(onClick={sendQuestion(draft)},enabled=draft.isNotBlank()) { Icon(Icons.Default.Send,"Send",tint=if(draft.isNotBlank())accent else muted) }
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text("Voice: " + selectedVoice + " • Device TTS voices vary by installed language pack. Verify wiring before powering.",color=muted,fontSize=9.sp)
+        Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(6.dp)) {\n            FilterChip(selected=voiceConversation,onClick={voiceConversation=!voiceConversation},label={Text(if(voiceConversation) "Voice replies ON" else "Voice replies OFF",fontSize=10.sp)})\n            Text(if(voiceReady) "Tap Listen on any reply, or enable voice replies." else "Loading installed speech voices…",color=muted,fontSize=9.sp)\n        }
     }
 }
 
