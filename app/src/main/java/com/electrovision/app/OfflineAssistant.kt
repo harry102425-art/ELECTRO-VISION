@@ -71,9 +71,7 @@ internal fun OfflineAssistantScreen(
             }
         }
         if (restored.isEmpty()) restored.add(AssistantMessage(false,
-            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.
-
-" +
+            "Namaste! 👋 Main ELECTRO VISION ka offline electronics assistant hoon.\n\n" +
             "Circuit, microcontroller, components aur beginner code ke baare mein poochho. " +
             "Best guidance ke liye board model, supply voltage aur project goal bhi bata dena."))
         restored
@@ -247,16 +245,10 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
             )
         listOf("suggest", "idea", "project", "kya bana", "recommend").any { it in q } ->
             AssistantReply(
-                "Meri suggestion: pehle ek practical project choose karte hain.
-
-" +
-                    "1. ESP32 Wi-Fi sensor monitor — temperature/humidity display.
-" +
-                    "2. Arduino automatic night lamp — LDR + LED + resistor.
-" +
-                    "3. USB 5V power monitor — voltage divider + display.
-
-" +
+                "Meri suggestion: pehle ek practical project choose karte hain.\n\n" +
+                    "1. ESP32 Wi-Fi sensor monitor — temperature/humidity display.\n" +
+                    "2. Arduino automatic night lamp — LDR + LED + resistor.\n" +
+                    "3. USB 5V power monitor — voltage divider + display.\n\n" +
                     "Mera pick: ESP32 sensor monitor, kyunki isse coding, wiring aur PCB teeno practice honge. " +
                     "Tumhare paas kaunsa board hai?",
                 listOf("ESP32 DevKit hai", "Arduino Nano hai", "Parts list banao")
@@ -264,18 +256,14 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
         listOf("ohm", "resistance", "resistor").any { it in q } ->
             AssistantReply(
                 "Bilkul, simple way mein samjho 🙂 Ohm's law: V = I × R. Current I = V/R aur resistance R = V/I. " +
-                    "Example: 5V supply aur 1kΩ resistor se ideal current 5mA hoga.
-
-" +
+                    "Example: 5V supply aur 1kΩ resistor se ideal current 5mA hoga.\n\n" +
                     "Suggestion: resistor choose karte waqt power rating bhi check karo. Tum kis circuit ke liye resistor calculate kar rahe ho?",
                 listOf("5V LED ke liye resistor", "12V LED ke liye resistor", "Series-parallel samjhao")
             )
         listOf("led", "light emitting", "blink").any { it in q } ->
             AssistantReply(
                 "LED circuit banane ke liye series resistor use karo. Formula: R = (Vsupply − Vf) / I. " +
-                    "Example: 5V supply, red LED Vf ≈ 2V aur 10mA target par R ≈ 300Ω; 330Ω standard value ek practical starting point hai.
-
-" +
+                    "Example: 5V supply, red LED Vf ≈ 2V aur 10mA target par R ≈ 300Ω; 330Ω standard value ek practical starting point hai.\n\n" +
                     "Connection: supply positive → resistor → LED anode; LED cathode → GND. " +
                     "Meri suggestion: pehle 330Ω se test karo aur LED polarity verify karo. Supply kitne volt ki hai?",
                 listOf("Arduino LED blink code", "ESP32 LED blink code", "LED circuit diagram")
@@ -283,26 +271,20 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
         listOf("arduino", "uno", "nano").any { it in q } ->
             AssistantReply(
                 "Arduino project mein pehle exact board (Uno/Nano), operating voltage aur pinout confirm karte hain. " +
-                    "LED test: digital pin → 330Ω resistor → LED anode; cathode → GND. Code mein pinMode(pin, OUTPUT) aur digitalWrite() use hota hai.
-
-" +
+                    "LED test: digital pin → 330Ω resistor → LED anode; cathode → GND. Code mein pinMode(pin, OUTPUT) aur digitalWrite() use hota hai.\n\n" +
                     "Suggestion: external load ko GPIO se direct power mat do; zarurat par driver transistor/MOSFET use karo. Kaunsa Arduino board hai?",
                 listOf("Arduino blink code do", "Arduino Nano pinout", "Relay control circuit")
             )
         listOf("esp32", "esp-32").any { it in q } ->
             AssistantReply(
-                "ESP32 GPIO generally 3.3V logic use karta hai—GPIO par 5V directly mat lagana. Board ka exact variant aur pinout check karna zaroori hai.
-
-" +
+                "ESP32 GPIO generally 3.3V logic use karta hai—GPIO par 5V directly mat lagana. Board ka exact variant aur pinout check karna zaroori hai.\n\n" +
                     "Meri suggestion: pehle USB power + onboard LED test karo, phir sensors add karo. Tumhare paas ESP32 DevKit V1 hai ya koi aur model?",
                 listOf("ESP32 blink code", "ESP32 sensor project", "ESP32 PCB footprint")
             )
         listOf("capacitor", "capacitance").any { it in q } ->
             AssistantReply(
                 "Capacitor electrical charge store karta hai. Electrolytic capacitor polarized hota hai, isliye +/− direction aur voltage rating check karo. " +
-                    "IC ke supply pins ke paas decoupling capacitor lagana noise reduce karne mein help karta hai.
-
-" +
+                    "IC ke supply pins ke paas decoupling capacitor lagana noise reduce karne mein help karta hai.\n\n" +
                     "Suggestion: capacitor ki voltage rating circuit voltage se safely higher rakho. Kis circuit mein use kar rahe ho?",
                 listOf("100nF capacitor ka use", "Capacitor polarity", "Power supply filtering")
             )
@@ -310,9 +292,7 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
             AssistantReply(
                 "PCB banane ka recommended flow: 1) schematic aur nets define karo, 2) footprints assign karo, " +
                     "3) board outline set karo, 4) components place karo, 5) tracks route karo, 6) ground plane add karo, " +
-                    "7) ERC/DRC run karke Gerber verify karo.
-
-" +
+                    "7) ERC/DRC run karke Gerber verify karo.\n\n" +
                     "Meri suggestion: power tracks ko signal tracks se alag plan karo, decoupling capacitors IC ke paas rakho, " +
                     "aur manufacturing house ki clearance/track-width rules follow karo. Tum 1-layer ya 2-layer PCB bana rahe ho?",
                 listOf("2-layer PCB tips", "Track width kaise choose karein?", "DRC kya hota hai?")
@@ -320,18 +300,14 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
         listOf("transistor", "mosfet", "bjt", "relay", "motor").any { it in q } ->
             AssistantReply(
                 "Transistor/MOSFET load switching ke liye useful hai. BJT mein base resistor chahiye; MOSFET ke liye logic-level gate specification, VDS aur current rating verify karo. " +
-                    "Motor/relay jaise inductive load par suitable flyback diode consider karo.
-
-" +
+                    "Motor/relay jaise inductive load par suitable flyback diode consider karo.\n\n" +
                     "Suggestion: load ka voltage aur current batao, main driver stage choose karne mein help karunga.",
                 listOf("12V motor driver", "Relay driver circuit", "MOSFET vs BJT")
             )
         listOf("voltage", "regulator", "power supply", "power", "battery").any { it in q } ->
             AssistantReply(
                 "Power supply design mein input range, output voltage/current, regulator dropout, heat dissipation aur polarity check karte hain. " +
-                    "Linear regulator loss ka estimate P = (Vin − Vout) × I hai.
-
-" +
+                    "Linear regulator loss ka estimate P = (Vin − Vout) × I hai.\n\n" +
                     "Meri suggestion: load ka maximum current pehle calculate karo. Input voltage aur required output voltage kya hai?",
                 listOf("12V to 5V supply", "Buck converter samjhao", "Battery runtime calculate karo")
             )
@@ -340,9 +316,7 @@ private fun answerElectronicsQuestion(question: String): AssistantReply {
         else ->
             AssistantReply(
                 "Samajh gaya—main help karta hoon. 🙂 Mujhe bas 2–3 details chahiye: project ka goal kya hai, kaunsa board/component use kar rahe ho, aur supply voltage kitni hai? " +
-                    "Phir main wiring, code aur PCB ke next steps suggest karunga.
-
-" +
+                    "Phir main wiring, code aur PCB ke next steps suggest karunga.\n\n" +
                     "Abhi meri offline knowledge base electronics fundamentals par based hai; agar topic advanced hai to exact part number/model share karo.",
                 listOf("Project idea suggest karo", "Arduino help", "ESP32 help", "PCB design help")
             )
